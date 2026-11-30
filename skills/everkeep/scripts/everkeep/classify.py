@@ -149,6 +149,16 @@ def workflow_pin_only(diff_files) -> dict:
 
 # ------------------------------------------------------------------ the table
 
+# harvestwright: co-direction-gate https://github.com/career-ops-hq/career-ops/blob/main/.github/scripts/direction-gate.mjs tier A 2026-11-30
+HOLD_LABEL = re.compile(r"needs[-_ /]?(review|owner|decision)|do[-_ ]?not[-_ ]?merge|don'?t[-_ ]?merge"
+                        r"|\bon[-_ ]?hold\b|\bhold\b|\bblocked\b|\bwip\b", re.I)
+
+
+def hold_labels(labels: list[str]) -> list[str]:
+    """Labels that hold a PR for the maintainer; only the maintainer removes them."""
+    return [l for l in labels or [] if HOLD_LABEL.search(l or "")]
+
+
 def _cooldown(update: dict, cfg: dict) -> int:
     c = cfg.get("cooldown") or {}
     return int(c.get("major_days", 7) if update.get("bump") == "major" else c.get("days", 3))
@@ -176,6 +186,10 @@ def classify(f: dict, cfg: dict | None = None) -> dict:
         return done("own")
 
     # hold
+    held = hold_labels(f.get("labels") or [])
+    if held:
+        reasons.append("held for the maintainer by label: " + ", ".join(held))
+        return done("hold")
     if f.get("is_draft"):
         reasons.append("draft")
         return done("hold")

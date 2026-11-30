@@ -121,6 +121,14 @@ class Table(EnvCase):
         c = self.cls("owner/npm-lib", 9)
         self.assertEqual(c["class"], "merge-candidate", c)
 
+    def test_hold_label_holds_a_merge_candidate(self):
+        f = self.facts("owner/npm-lib", 9)
+        for lb in ["needs-review", "do-not-merge", "needs owner decision", "on hold"]:
+            c = C.classify(dict(f, labels=["dependencies", lb]))
+            self.assertEqual(c["class"], "hold", lb)
+            self.assertIn(lb, c["reasons"][-1])
+        self.assertEqual(C.classify(dict(f, labels=["dependencies", "javascript"]))["class"], "merge-candidate")
+
     def test_fresh_version_holds_with_a_date(self):
         c = self.cls("owner/npm-lib", 11)
         self.assertEqual(c["class"], "hold")
