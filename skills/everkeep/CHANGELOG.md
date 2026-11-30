@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261130-1 · 2026-11-30 · A hold label keeps a PR on hold (0.4.0)
+- because: user request (harvestwright co-direction-gate; idea from career-ops direction-gate, MIT, written fresh)
+- files: scripts/everkeep/classify.py (hold), tests/test_classify.py
+
+A PR carrying needs-review, do-not-merge, needs owner decision, on hold, blocked or wip now classifies as hold before any other rule, so a PR escalated earlier or held by hand is never merged on a later run. Before: a clean npm group past cooldown with a do-not-merge label was a merge-candidate; after: hold, 4/4 hold labels, ordinary labels unchanged.
+
 ### C-20261121-1 · 2026-11-21 · Release notes announcing a breaking change escalate a bump below major
 - because: Nygard, Release It! 2nd ed., ch. 14 "Nonbreaking API Changes" (removing guaranteed output or rejecting input that worked breaks callers whatever the version number says)
 - files: scripts/everkeep/classify.py (parse_bot `breaking_note`, escalate), references/prs.md (escalate row), tests/test_classify.py
