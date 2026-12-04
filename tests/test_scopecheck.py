@@ -44,6 +44,13 @@ class ScopeCheckTest(unittest.TestCase):
         rep = SC.analyse(REQS + PKG + CSPROJ, "x")
         self.assertEqual(sorted(d["name"] for d in rep["new_deps"]), ["left-pad", "polly", "rich"])
 
+    def test_package_json_dep_with_header_outside_the_hunk(self):
+        mid = fd("package.json", '@@ -20,6 +20,7 @@\n     "chalk": "^5.4.0",\n+    "lodash": "^4.17.21",\n'
+                 '     "zod": "^3.0.0"\n')
+        script = fd("package.json", '@@ -9,3 +9,4 @@\n     "build": "tsc",\n+    "lint": "eslint .",\n')
+        self.assertEqual([d["name"] for d in SC.analyse(mid, "x")["new_deps"]], ["lodash"])
+        self.assertEqual(SC.analyse(script, "x")["new_deps"], [])
+
     def test_rename_found_and_edited_class_ignored(self):
         rep = SC.analyse(RENAME, "client")
         self.assertEqual([(r["from"], r["to"]) for r in rep["api_renames"]], [("fetch_user", "get_user")])

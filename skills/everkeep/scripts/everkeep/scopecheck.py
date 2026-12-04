@@ -79,7 +79,7 @@ def _deps(fd, mark: str) -> set[str]:
                 found.add(hit.group(1).lower())
     elif name == "package.json":
         for hunk in _hunks(fd):
-            inside = False
+            inside = None  # the section header may sit outside the hunk's context lines
             for m, t in hunk:
                 key = re.match(r'^\s{0,4}"([^"]+)"\s*:\s*\{', t)
                 if key:
@@ -87,7 +87,9 @@ def _deps(fd, mark: str) -> set[str]:
                     continue
                 if re.match(r"^\s{0,4}\}", t):
                     inside = False
-                hit = re.match(r'^\s*"([@\w./-]+)"\s*:', t) if inside and m == mark else None
+                hit = re.match(r'^\s*"([@\w./-]+)"\s*:\s*"(.*)"', t) if inside is not False and m == mark else None
+                if hit and inside is None and not re.match(r"^[\^~<>=v*]*\d|^(?:npm|workspace|file|git\S*):", hit.group(2)):
+                    hit = None  # section unknown: count only values that look like a version range
                 if hit:
                     found.add(hit.group(1).lower())
     elif name == "pyproject.toml":
