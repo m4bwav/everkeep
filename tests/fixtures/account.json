@@ -16,7 +16,7 @@
       "merge_method": "squash",
       "settings": {"dependency_alerts": true, "security_updates": true, "secret_scanning": true, "push_protection": true,
                    "private_vuln_reporting": true, "code_scanning_default": "configured", "rulesets": 1,
-                   "pr_creation_cap": {"enabled": true, "max_open_pull_requests": 1}},
+                   "pr_creation_cap": {"enabled": true, "max_open_pull_requests": 1}, "delete_branch_on_merge": true},
       "alerts": {"dependency": [], "code": [], "secret": []},
       "files": {
         "package.json": "{\"name\": \"npm-lib\", \"version\": \"2.0.0\", \"scripts\": {\"test\": \"node --test\"}, \"devDependencies\": {\"publint\": \"^0.3.24\"}}",
@@ -85,7 +85,7 @@
       "wiki": false,
       "merge_method": "merge",
       "settings": {"dependency_alerts": false, "security_updates": false, "secret_scanning": true, "push_protection": true,
-                   "private_vuln_reporting": false, "code_scanning_default": "not-configured", "rulesets": 0, "pr_creation_cap": null},
+                   "private_vuln_reporting": false, "code_scanning_default": "not-configured", "rulesets": 0, "pr_creation_cap": null, "delete_branch_on_merge": false},
       "alerts": {"dependency": null, "code": [], "secret": []},
       "files": {
         "src/Lib/Lib.csproj": "<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework><PackageId>Owner.Lib</PackageId></PropertyGroup></Project>",
