@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from . import classify as C
-from . import lockdiff, registries, scopecheck
+from . import cigate, lockdiff, registries, scopecheck
 from .providers.base import as_dict
 from .providers.registry import get_provider
 from .util import EverkeepError, age_days, clean_untrusted, fence_untrusted, parse_time
@@ -103,8 +103,24 @@ def gather_pr(entry: dict, number: int, cfg: dict, provider=None) -> dict:
             facts["author_history"] = {"error": str(e)[:200]}
     if not bot:
         facts["scope"] = scopecheck.analyse(diff, pr.title)
+    if d.checks.state == "failed":
+        facts["ci_origin"] = ci_origin(provider, repo.id, pr, facts["checks"]["checks"])
     facts["classification"] = C.classify(facts, cfg)
     return facts
+
+
+def ci_origin(provider, rid, pr, head: list[dict]) -> dict:
+    """Per failed check: new, on-base, flaky or no-base (cigate.py), with the one action they point to."""
+    try:
+        base = as_dict(provider.checks_state(rid, pr.base_sha).checks) if pr.base_sha else []
+        try:
+            attempts = as_dict(provider.check_attempts(rid, pr.head_sha))
+        except EverkeepError:
+            attempts = []
+    except EverkeepError as e:
+        return {"error": str(e)[:200]}
+    rows = cigate.origins(head, base, attempts)
+    return {"base_sha": pr.base_sha, "rows": rows, "action": cigate.verdict(rows), "reasons": cigate.reasons(rows, pr.base_sha)}
 
 
 def gather_repo(entry: dict, cfg: dict) -> list[dict]:
@@ -128,6 +144,10 @@ def show(facts: dict, diff: str, body: str) -> str:
              "Reasons:", *[f"- {r}" for r in c["reasons"]], ""]
     if facts.get("scope"):
         lines += ["Scope against the title (references/prs.md, Scope check):", scopecheck.summary(facts["scope"]), ""]
+    if (facts.get("ci_origin") or {}).get("rows"):
+        o = facts["ci_origin"]
+        lines += [f"Failing checks against base {o['base_sha'][:12]} (action: {o['action']}):"]
+        lines += [f"- {r['name']}: {r['origin']} (base {r['base_state']})" for r in o["rows"]] + [""]
     if c.get("after_fix"):
         lines += [f"Known fix: {c['fix_recipe']} (references/prs.md)" if c.get("fix_recipe") else "Known fix: none; diagnose from the log",
                   f"After the fix: {c['after_fix']}: " + "; ".join(c.get("after_fix_reasons") or []), ""]

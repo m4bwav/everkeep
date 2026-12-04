@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.7.0 (2026-12-03)
+
+- `prs`: a PR whose checks failed gets a `ci_origin` fact. Each failed check is compared with the same check on the base commit the PR was opened against (`baseRefOid`) and with every attempt on the head: `new` (passes on base: the PR broke it), `on-base` (fails on base too: pre-existing), `flaky` (another attempt passed on the same head) or `no-base` (did not run on base). It names one action (`fix-pr`, `fix-base`, `rerun`, `read-diff`), adds a reason to the `fix` row and prints in `prs show`. On 30 failing Dependabot PRs in the maintainer's repos, 9 also failed on base. Idea from awesome-copilot's diagnose-ci-gate (MIT), written fresh.
+
 ## 0.6.2 (2026-12-03)
 
 - `references/deps.md`: a Python manifest hygiene paragraph (stdlib names and backports removed or marker-guarded, conflicting `==` pins, duplicates, pins only from installed or locked versions). Checklist from awesome-llm-apps' dependency-doctor (Apache-2.0), written fresh.

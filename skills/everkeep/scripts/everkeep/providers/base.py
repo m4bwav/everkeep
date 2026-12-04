@@ -119,6 +119,7 @@ class PullRequest(_Dict):
     labels: list[str]
     created_at: str
     url: str
+    base_sha: str = ""  # the base commit the PR was compared against
 
 
 @dataclass
@@ -282,6 +283,10 @@ class Provider:
 
     def wiki_exists(self, repo: RepoId) -> bool | None:
         raise NotImplementedError
+
+    def check_attempts(self, repo: RepoId, sha: str) -> list[Check]:
+        """Every attempt of every check on a commit, re-runs included (used to spot a flaky check)."""
+        raise Unsupported(f"{self.name}: check attempts")
 
     def run_logs(self, repo: RepoId, check_url: str) -> str:
         raise NotImplementedError

@@ -94,7 +94,8 @@ class FakeProvider(Provider):
         return PullRequest(repo=str(repo), number=p["number"], title=p.get("title", ""), author=p.get("author", "x"),
                            author_kind=p.get("author_kind", "bot"), is_draft=p.get("is_draft", False),
                            head_sha=p.get("head_sha", "0" * 40), head_ref=p.get("head_ref", ""), base=p.get("base", "main"),
-                           labels=p.get("labels", []), created_at=p.get("created_at", ""), url=p.get("url", ""))
+                           labels=p.get("labels", []), created_at=p.get("created_at", ""), url=p.get("url", ""),
+                           base_sha=p.get("base_sha", ""))
 
     def list_open_prs(self, repo):
         return [self._pull(repo, p) for p in self._r(repo).get("prs", []) if p.get("state", "open") == "open"]
@@ -118,7 +119,15 @@ class FakeProvider(Provider):
         for p in self._r(repo).get("prs", []):
             if p.get("head_sha") == sha:
                 return reduce_rollup(p.get("checks_at_act", p.get("checks", [])))
+        if sha in (self._r(repo).get("commit_checks") or {}):
+            return reduce_rollup(self._r(repo)["commit_checks"][sha])
         return ChecksState(state="none")
+
+    def check_attempts(self, repo, sha):
+        for p in self._r(repo).get("prs", []):
+            if p.get("head_sha") == sha:
+                return reduce_rollup(p.get("check_attempts", p.get("checks", []))).checks
+        return []
 
     def author_history(self, repo, login):
         h = (self.data.get("author_history") or {}).get(login)

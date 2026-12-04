@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261203-5 · 2026-12-03 · Failing checks compared with the base commit (0.7.0)
+- because: user request (harvestwright ac-diagnose-ci-gate; idea from awesome-copilot diagnose-ci-gate, MIT, written fresh)
+- files: scripts/everkeep/cigate.py (new), prs.py (ci_origin), classify.py (fix reasons), providers (base_sha, check_attempts), references/prs.md (Fixing a failing bot PR), tests/test_cigate.py
+
+A `fix` PR now says whether each failed check is new, pre-existing on the base commit, flaky or uncompared, and names one action. Before, every failing bot PR read as the bot branch's to fix; on 30 real failing Dependabot PRs, 9 failed on base too.
+
 ### C-20261203-4 · 2026-12-03 · Python manifest hygiene checklist
 - because: user request (harvestwright alla-dep-doctor; askwright ask-everkeep-size answered 'add' despite the size band)
 - files: references/deps.md (Dependencies)

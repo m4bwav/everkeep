@@ -220,6 +220,7 @@ def classify(f: dict, cfg: dict | None = None) -> dict:
             reasons.append("checks did not run (cancelled or skipped): " + ", ".join(failing[:5]))
             if f.get("visibility") == "private":
                 reasons.append("private repo: its self-hosted runner may be offline (the overlay's private_runner check)")
+        reasons += (f.get("ci_origin") or {}).get("reasons", [])
         lock = f.get("lockdiff") or {}
         reasons += lock.get("reasons", [])
         recipe = fix_recipe(f)
