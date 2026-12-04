@@ -53,8 +53,6 @@ class Times(unittest.TestCase):
         self.assertIsNone(parse_time("not a date"))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class CurrentFlagsTest(unittest.TestCase):
@@ -80,3 +78,7 @@ class CurrentFlagsTest(unittest.TestCase):
         rows = [{"package": "p", "bump": "patch", "flags": []}, {"package": "m", "bump": "major", "flags": []},
                 {"package": "d", "bump": "minor", "flags": ["deprecated"]}, {"package": "y", "bump": "patch", "flags": ["yanked"]}]
         self.assertEqual([r["package"] for r in sort_rows(rows)], ["y", "d", "m", "p"])
+
+
+if __name__ == "__main__":
+    unittest.main()
