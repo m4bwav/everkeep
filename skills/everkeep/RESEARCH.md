@@ -76,6 +76,13 @@ Newest first. One entry per material finding; a quiet refresh gets one entry say
 - Magnitude: minor
 - Applied: none
 
+### R-20261204-1 · 2026-12-04 · Tooling: AI-readiness score and HTML report (awesome-copilot ai-readiness-reporter); not built
+- Summary: the MIT agent file wraps the AgentRC CLI: nine pillars (eight repo-health, one "AI Tooling" for copilot-instructions, AGENTS.md, CLAUDE.md, MCP, skills), weighted deductions into a 0-1 score and letter grade, a maturity level, and a fixed static HTML template filled by the model. The score is prompt text over another tool's JSON; nothing measured shows the grade predicts agent success. everkeep `gaps` already reports the part that matters here: the row "AGENTS.md with the @AGENTS.md import" (gaps.py). Measured on the 195 local git repos under Projects/Ai (2026-12-04): 66 lack AGENTS.md, 5 have a CLAUDE.md whose first line is not `@AGENTS.md`, 98 lack `.github/copilot-instructions.md`, 68 lack `ai-docs/`. The first two are already gaps rows; a grade and an HTML dashboard would add no fact. Candidate rows if wanted later: "copilot-instructions.md is a one-line pointer to AGENTS.md" (cheap, 98 repos today) and "ai-docs/ present" (fix: everlast-setup), both plain files checks beside the AGENTS.md row.
+- Track: tooling
+- Sources: https://github.com/github/awesome-copilot/tree/main/agents/ai-readiness-reporter.agent.md (read 2026-12-04, last changed 2026-05-04)
+- Magnitude: minor
+- Applied: none
+
 ### R-20261203-1 · 2026-12-03 · Tooling: review-thread loop (awesome-copilot copilot-pr-autopilot); not built
 - Summary: the MIT skill runs a bounded review loop over GraphQL: request a Copilot review, list threads with `isResolved: false` (first comment's author, path, line, body), fix, reply and resolve, resolve threads GitHub marks `isOutdated`, triage nits, stop after a set number of rounds. A read-only fact for everkeep would be "unresolved and outdated review threads per PR" in `prs show`. Not built: across the 1,000 most recent PRs on the maintainer's repositories (one GraphQL search, 2026-12-03) no PR had a single review thread, so the fact would read 0 everywhere. Revisit when someone else reviews these repos or Copilot review is turned on; then the query is `reviewThreads { isResolved isOutdated comments(first:1) }`, paginated, behind the provider interface. Replying, resolving and requesting reviews stay out: everkeep writes only through `act` with templated comments.
 - Track: tooling
