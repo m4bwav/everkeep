@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261203-3 · 2026-12-03 · What-will-break block before escalating a major
+- because: user request (harvestwright alla-upgrade-advisor; idea from dependency_upgrade_advisor, Apache-2.0, written fresh)
+- files: references/deps.md (Dependencies)
+
+A major now escalates with cited migration-guide breaking changes and file:line hits per affected symbol, or "no hits" / "unchecked", instead of an unspecified "what the repo uses".
+
 ### C-20261130-1 · 2026-11-30 · A hold label keeps a PR on hold (0.4.0)
 - because: user request (harvestwright co-direction-gate; idea from career-ops direction-gate, MIT, written fresh)
 - files: scripts/everkeep/classify.py (hold), tests/test_classify.py
