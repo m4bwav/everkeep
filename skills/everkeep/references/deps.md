@@ -28,6 +28,8 @@ A withdrawn Dependabot alert answers 410 Gone (since 2026-10-13): it is withdraw
 
 `KEEP deps` lists outdated direct dependencies with the latest version's publish time from the registry (npm `time`, NuGet registration `published`, PyPI `upload_time`). Straightforward means: patch or minor, past the cooldown, the project's CI green, the lockfile diff clean. Those can become an everkeep PR that merges under the rules. Majors and anything breaking escalate as an issue or a draft PR with the evidence (changelog, breaking changes, what the repo uses).
 
+Before escalating a major, write the what-will-break block into the escalation issue or draft PR body: fetch the release notes or migration guide for every version crossed (cite the URL; never list a breaking change from memory), take each removed, renamed or changed-default symbol, search the repo for it (`rg -n`), and list file:line hits per symbol. If no symbol has a hit, that is evidence for a low-risk major, said as such; a symbol you could not check is listed as unchecked. (Method from alla-upgrade-advisor, https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/mcp_ai_agents/dependency_upgrade_advisor, Apache-2.0, written fresh.)
+
 Prefer letting the configured bot do it: a repo with Dependabot or Renovate configured gets the bump from the bot; everkeep's job there is the cooldown and groups in the bot's config (gaps), not a second PR.
 
 ## Toolchain floors (2026-10-13)
