@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261204-1 · 2026-12-04 · Gap row for deleting head branches on merge (0.7.1)
+- because: user request (harvestwright ac-janitor; idea from awesome-copilot janitor agent, MIT, written fresh)
+- files: scripts/everkeep/gaps.py (settings rows), tests/test_seam.py, tests/fixtures/account.json
+
+`gaps` now reports whether the repository deletes head branches on merge. The age-based stale-branch row missed branches of merged PRs younger than 90 days; on this repository 2 of its 3 branches on 2026-12-04, and 102 of 121 of the maintainer's source repos had the setting off.
+
 ### C-20261203-5 · 2026-12-03 · Failing checks compared with the base commit (0.7.0)
 - because: user request (harvestwright ac-diagnose-ci-gate; idea from awesome-copilot diagnose-ci-gate, MIT, written fresh)
 - files: scripts/everkeep/cigate.py (new), prs.py (ci_origin), classify.py (fix reasons), providers (base_sha, check_attempts), references/prs.md (Fixing a failing bot PR), tests/test_cigate.py

@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.7.1 (2026-12-04)
+
+- `gaps`: a `delete head branches on merge` row from the repository setting (report only; fix is ask first). The stale-branch row counts branches older than 90 days, so branches left by merged PRs went unreported: on 2026-12-04 2 of this repository's 3 branches were merged-PR heads (stale local tracking refs had shown 25 more, since pruned by hand), and 102 of the maintainer's 121 source repos had the setting off. Technique adapted from github/awesome-copilot agents/janitor.agent.md (MIT), "measure first" applied to branches; written fresh.
+
 ## 0.7.0 (2026-12-03)
 
 - `prs`: a PR whose checks failed gets a `ci_origin` fact. Each failed check is compared with the same check on the base commit the PR was opened against (`baseRefOid`) and with every attempt on the head: `new` (passes on base: the PR broke it), `on-base` (fails on base too: pre-existing), `flaky` (another attempt passed on the same head) or `no-base` (did not run on base). It names one action (`fix-pr`, `fix-base`, `rerun`, `read-diff`), adds a reason to the `fix` row and prints in `prs show`. On 39 failing Dependabot PRs in the maintainer's repos, 8 also failed on base (one more PR held out: 2 of its 3 failed checks were pre-existing). Idea from awesome-copilot's diagnose-ci-gate (MIT), written fresh.

@@ -115,6 +115,10 @@ def audit(entry: dict, store, deep: bool = False) -> dict:
         cap = s.get("pr_creation_cap")
         row("open-PR cap for users without write access", "ok" if isinstance(cap, dict) and cap.get("enabled") else "gap",
             "", "switch on (D11)")
+    # Merged PR branches pile up when this is off; the age-based stale-branch row misses them for months.
+    dbm = s.get("delete_branch_on_merge")
+    row("delete head branches on merge", "ok" if dbm is True else "gap" if dbm is False else "unknown", "",
+        "ask first: repository setting")
     rs = s.get("rulesets")
     row("ruleset on the default branch", "ok" if rs else "gap" if rs == 0 else "unknown", "", "ask first (D11)")
     if packages:
