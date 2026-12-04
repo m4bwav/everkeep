@@ -1,7 +1,7 @@
 """Failing-check origin: new, on-base, flaky or no-base, compared with the base commit (cigate.py).
 
 harvestwright: ac-diagnose-ci-gate https://github.com/github/awesome-copilot/tree/main/skills/diagnose-ci-gate tier A 2026-12-03
-Shapes from real Dependabot PRs on the maintainer's .NET repos (2026-12-03 survey: 9 of 30 failing PRs also failed on base)."""
+Shapes from real Dependabot PRs on the maintainer's .NET repos (2026-12-03 survey: 8 of 39 failing PRs also failed on base)."""
 
 import unittest
 
