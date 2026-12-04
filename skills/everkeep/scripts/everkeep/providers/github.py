@@ -15,7 +15,7 @@ from .base import (Action, Alert, AuthMissing, AuthorHistory, Capabilities, Chec
                    PullRequest, PullRequestDetail, RateLimited, Repo, RepoId, Unsupported)
 
 REPO_FIELDS = "name,nameWithOwner,isFork,isArchived,visibility,pushedAt,repositoryTopics,description,homepageUrl,defaultBranchRef"
-PR_FIELDS = "number,title,author,isDraft,headRefOid,headRefName,baseRefName,labels,createdAt,url"
+PR_FIELDS = "number,title,author,isDraft,headRefOid,headRefName,baseRefName,baseRefOid,labels,createdAt,url"
 
 
 _ESC = chr(27)
@@ -273,7 +273,7 @@ class GitHubProvider(Provider):
                            author_kind=kind, is_draft=bool(d.get("isDraft")), head_sha=d.get("headRefOid") or "",
                            head_ref=d.get("headRefName") or "", base=d.get("baseRefName") or "",
                            labels=[l.get("name") for l in d.get("labels") or []], created_at=d.get("createdAt") or "",
-                           url=d.get("url") or "")
+                           url=d.get("url") or "", base_sha=d.get("baseRefOid") or "")
 
     def list_open_prs(self, repo):
         out = self._gh(["pr", "list", "-R", self._r(repo), "--state", "open", "--limit", "200", "--json", PR_FIELDS])
@@ -306,6 +306,11 @@ class GitHubProvider(Provider):
         items += [{"__typename": "StatusContext", "context": s.get("context"), "state": s.get("state"),
                    "targetUrl": s.get("target_url")} for s in stats]
         return reduce_rollup(items)
+
+    def check_attempts(self, repo, sha):
+        runs = self.api(f"repos/{repo.path}/commits/{sha}/check-runs?per_page=100&filter=all", jq=".check_runs[] | tojson") or []
+        return reduce_rollup([{"name": r.get("name"), "status": r.get("status"), "conclusion": r.get("conclusion"),
+                               "detailsUrl": r.get("html_url")} for r in runs]).checks
 
     def author_history(self, repo, login):
         if login.endswith("[bot]"):
