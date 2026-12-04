@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.5.0 (2026-12-03)
+
+- Scope check: `prs show` on a PR not opened by a bot lists each changed file against the title with a suggested keep, split or justify, from deterministic signals (no shared word, new dependency, public rename, CI or build edit, oversized hunk, whitespace-only file; changelogs and version bumps kept). `keep.py creep --diff FILE --intent "..."` runs it on a local diff. Idea from awesome-llm-apps' scope-creep-detector (Apache-2.0), written fresh.
+
 ## 0.3.0 (2026-11-21)
 
 - `classify`: a bot PR whose release notes announce a breaking change (a `BREAKING CHANGE` footer or a "Breaking changes" heading) escalates even when the version bump is below major.

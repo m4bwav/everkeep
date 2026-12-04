@@ -27,6 +27,10 @@ Things to check that the CLI cannot:
 - Tests changed so they cannot fail (mocked to return the expected value, assertions removed).
 - A bot PR whose commits are not all from the bot, or a look-alike author (`claude@users.noreply.github.com` was forged in IronWorm).
 
+### Scope check
+
+For every PR not opened by a bot, `prs show` adds a scope block: the diff against the title, file by file, with a suggested `keep`, `split` or `justify`. Signals: no word shared between path and title, a new direct dependency (requirements, package.json, pyproject, csproj), a public function or class renamed in place, a CI, build or config edit, a hunk over 80 changed lines, a whitespace-only file inside a behaviour change. Changelogs and version-only bumps are kept. It is triage: a path can be needed and share no word with the title (a doc that names the new folder), so read the file before you write "split" in a note. The same check runs on a local diff before a PR exists: `KEEP creep --diff FILE|- --intent "one line"` (`--json` for the rows).
+
 ## Negative signals (human PRs)
 
 Each is a weight, never proof. The CLI scores the mechanical ones: no linked issue, first-time author, PRs to five or more repos in seven days, earlier PRs closed unmerged, new dependencies, a large unrequested change. You add the content signals: an unrequested refactor or cosmetic churn; a description that restates the diff; APIs that do not exist; tests mocked so they cannot fail; padding (Hacktoberfest-style); touching executed config.

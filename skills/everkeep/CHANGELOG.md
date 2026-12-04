@@ -10,6 +10,11 @@ Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (ID
 
 A PR carrying needs-review, do-not-merge, needs owner decision, on hold, blocked or wip now classifies as hold before any other rule, so a PR escalated earlier or held by hand is never merged on a later run. Before: a clean npm group past cooldown with a do-not-merge label was a merge-candidate; after: hold, 4/4 hold labels, ordinary labels unchanged.
 
+### C-20261203-1 · 2026-12-03 · Scope check of a diff against its title (`prs show`, `keep.py creep`)
+- because: harvest item alla-scope-creep (awesome-llm-apps agent_skills/scope-creep-detector, Apache-2.0, Matt Van Horn; written fresh, no code copied)
+- files: scripts/everkeep/scopecheck.py (new), prs.py (gather_pr, show), cli.py (creep), references/prs.md (Scope check), tests/test_scopecheck.py
+- "Does the change do what the title says, and nothing else?" was a question only the model asked. Human PRs now carry per-file keep/split/justify facts; no decision rule changed. Release bookkeeping is kept after a first run flagged six of eight files of a plain version-bump PR.
+
 ### C-20261121-1 · 2026-11-21 · Release notes announcing a breaking change escalate a bump below major
 - because: Nygard, Release It! 2nd ed., ch. 14 "Nonbreaking API Changes" (removing guaranteed output or rejecting input that worked breaks callers whatever the version number says)
 - files: scripts/everkeep/classify.py (parse_bot `breaking_note`, escalate), references/prs.md (escalate row), tests/test_classify.py

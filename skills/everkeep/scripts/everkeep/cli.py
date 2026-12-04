@@ -17,6 +17,7 @@ from . import prs as P
 from . import report as REP
 from . import runs as RUNS
 from . import scope as S
+from . import scopecheck as SC
 from .providers.base import AuthMissing, as_dict
 from .providers.registry import BUILT, get_provider
 from .state import Store
@@ -113,6 +114,13 @@ def cmd_prs(args, store):
     if args.plan:
         md += f"\n\nDraft plan written to {args.plan}: read it, move items toward escalate as you judge, then `keep.py act {args.plan}`."
     _out(args, {"scope": _entries_json(entries), "prs": all_facts}, md)
+
+
+def cmd_creep(args, store):
+    """A local diff against a one-line intent: no host, no writes."""
+    text = sys.stdin.read() if args.diff == "-" else Path(args.diff).read_text(encoding="utf-8", errors="replace")
+    rep = SC.analyse(text, args.intent, args.hunk_max)
+    _out(args, rep, SC.summary(rep))
 
 
 def _per_repo(args, store, fn, render):
@@ -334,6 +342,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--clone", action="store_true")
     p.add_argument("--failed", action="store_true", help="resume: retry the failed repos")
     p.add_argument("--release-held", action="store_true", help="resume: carry on after a stop the maintainer has seen")
+    p = add("creep", cmd_creep, scope=False, help="scope check: a diff file (or -) against a one-line intent")
+    p.add_argument("--diff", required=True, help="unified diff file, or - for stdin")
+    p.add_argument("--intent", required=True, help="what the change is for, one line")
+    p.add_argument("--hunk-max", type=int, default=SC.HUNK_MAX, help="flag hunks with more changed lines than this")
     p = add("report", cmd_report, scope=False, help="the digest for a run")
     p.add_argument("run_id", nargs="?", default="latest")
     p = add("state", cmd_state, scope=False, help="per-repo memory")
