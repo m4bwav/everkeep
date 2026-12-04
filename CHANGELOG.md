@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.6.2 (2026-12-03)
+
+- `references/deps.md`: a Python manifest hygiene paragraph (stdlib names and backports removed or marker-guarded, conflicting `==` pins, duplicates, pins only from installed or locked versions). Checklist from awesome-llm-apps' dependency-doctor (Apache-2.0), written fresh.
+
 ## 0.6.1 (2026-12-03)
 
 - `references/deps.md`: before escalating a major bump, write a what-will-break block (breaking changes from the migration guide matched against the repo's own call sites). Idea from awesome-llm-apps' dependency_upgrade_advisor (Apache-2.0), written fresh.
