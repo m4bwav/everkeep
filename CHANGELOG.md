@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.6.0 (2026-12-03)
+
+- `deps` rows carry a `flags` field and the table a flags column: `yanked` when PyPI marks the pinned version yanked, `deprecated` when npm or nuget.org marks it deprecated. A flagged row shows even when the version is current; rows sort yanked, deprecated, major, then the rest. Idea from awesome-llm-apps' release_radar_agent (Apache-2.0), written fresh.
+
 ## 0.5.0 (2026-12-03)
 
 - Scope check: `prs show` on a PR not opened by a bot lists each changed file against the title with a suggested keep, split or justify, from deterministic signals (no shared word, new dependency, public rename, CI or build edit, oversized hunk, whitespace-only file; changelogs and version bumps kept). `keep.py creep --diff FILE --intent "..."` runs it on a local diff. Idea from awesome-llm-apps' scope-creep-detector (Apache-2.0), written fresh.

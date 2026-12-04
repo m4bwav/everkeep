@@ -160,8 +160,8 @@ def cmd_deps(args, store):
     def render(d):
         md = f"## {d['repo']}\n\n{d['checked']} direct dependencies checked.\n\n"
         if d["outdated"]:
-            md += md_table(["ecosystem", "package", "current", "latest", "bump", "published"],
-                           [[o["ecosystem"], o["package"], o["current"], o["latest"], o["bump"], str(o.get("latest_published"))[:10]] for o in d["outdated"]])
+            md += md_table(["ecosystem", "package", "current", "latest", "bump", "flags", "published"],
+                           [[o["ecosystem"], o["package"], o["current"], o["latest"], o["bump"], ", ".join(o.get("flags") or []), str(o.get("latest_published"))[:10]] for o in d["outdated"]])
         if d.get("held"):
             md += "\n\nHeld by the repo's own choice (not bump candidates):\n" + "\n".join(f"- {h}" for h in d["held"])
         if d["toolchains"]:
