@@ -69,6 +69,13 @@ Best sources (primary first): the GitHub changelog and REST docs, npm/NuGet/PyPI
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261204-2 · 2026-12-04 · Tooling: monthly inactive-repo report with archive recommendations (awesome-copilot ospo-stale-repos); not built
+- Summary: the MIT agentic workflow lists an organization's non-archived repos (exempt names and topics skipped), takes `pushed_at` or the default branch's last commit date, marks those idle more than 365 days, and files or updates one issue with a table sorted by days idle. everkeep already reads `pushed_at` in `list_repos` but prints no idle-repo fact. Measured on m4bwav with `gh repo list`, 2026-12-04: 135 repos, 6 archived; 9 non-archived with no push since 2025-12-04, 3 of them sources (journey2 2024-03-14, umbracoblog 2022-11-27, AspNetCoreReactGraphQLExampleSite 2020-05-15) and 6 forks idle since 2015-2019. A one-off list answers it; a recurring row would repeat the same nine names until Mark decides. Archiving is his call; everkeep never archives. Revisit if the idle count grows; then it is one `gaps` row from `pushed_at` (threshold in config, forks counted apart), no new API call.
+- Track: tooling
+- Sources: https://github.com/github/awesome-copilot/blob/main/workflows/ospo-stale-repos.md (read 2026-12-04)
+- Magnitude: minor
+- Applied: none
+
 ### R-20261204-1 · 2026-12-04 · Tooling: weekly org health report (awesome-copilot ospo-org-health); not built
 - Summary: the MIT agentic workflow files one weekly issue per organization from search counts: open issues and PRs, issues open with no update for 60 days, PRs for 30, opened and closed in 30 days, merge-time analysis, a contributor leaderboard, and items waiting on a human. everkeep already covers the parts that fit one maintainer: `gaps` and the digest print the median open-to-merge time per repo (R-20261113-1), and `prs` escalates the PRs that need a human. Stale issue and PR counts were the only new fact. Measured on user:m4bwav with the search API, 2026-12-04: 5 open issues, 0 untouched for 60 days, 0 opened by anyone else; 31 open PRs, 0 untouched for 30 days; 2,870 PRs merged in 30 days, median open-to-merge of the latest 100 about 1 minute. A stale-items row would read 0. Revisit when issues from other people show up; then it is two search counts behind the provider interface. Leaderboards stay out: one maintainer.
 - Track: tooling
