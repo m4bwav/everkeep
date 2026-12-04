@@ -8,7 +8,7 @@ Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (ID
 - because: user request (harvestwright ac-diagnose-ci-gate; idea from awesome-copilot diagnose-ci-gate, MIT, written fresh)
 - files: scripts/everkeep/cigate.py (new), prs.py (ci_origin), classify.py (fix reasons), providers (base_sha, check_attempts), references/prs.md (Fixing a failing bot PR), tests/test_cigate.py
 
-A `fix` PR now says whether each failed check is new, pre-existing on the base commit, flaky or uncompared, and names one action. Before, every failing bot PR read as the bot branch's to fix; on 30 real failing Dependabot PRs, 9 failed on base too.
+A `fix` PR now says whether each failed check is new, pre-existing on the base commit, flaky or uncompared, and names one action. Before, every failing bot PR read as the bot branch's to fix; on 39 real failing Dependabot PRs, 8 failed on base too.
 
 ### C-20261203-4 · 2026-12-03 · Python manifest hygiene checklist
 - because: user request (harvestwright alla-dep-doctor; askwright ask-everkeep-size answered 'add' despite the size band)
