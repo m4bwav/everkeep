@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261203-4 · 2026-12-03 · Python manifest hygiene checklist
+- because: user request (harvestwright alla-dep-doctor; askwright ask-everkeep-size answered 'add' despite the size band)
+- files: references/deps.md (Dependencies)
+
+`KEEP deps` on a Python manifest now also checks for stdlib names and old backports, conflicting exact pins and duplicate entries, and pins only from installed or locked versions, proposing rather than applying the edit.
+
 ### C-20261203-3 · 2026-12-03 · What-will-break block before escalating a major
 - because: user request (harvestwright alla-upgrade-advisor; idea from dependency_upgrade_advisor, Apache-2.0, written fresh)
 - files: references/deps.md (Dependencies)
