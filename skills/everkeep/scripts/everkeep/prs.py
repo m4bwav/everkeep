@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from . import classify as C
-from . import lockdiff, registries
+from . import lockdiff, registries, scopecheck
 from .providers.base import as_dict
 from .providers.registry import get_provider
 from .util import EverkeepError, age_days, clean_untrusted, fence_untrusted, parse_time
@@ -101,6 +101,8 @@ def gather_pr(entry: dict, number: int, cfg: dict, provider=None) -> dict:
             facts["author_history"] = as_dict(provider.author_history(repo.id, pr.author))
         except EverkeepError as e:
             facts["author_history"] = {"error": str(e)[:200]}
+    if not bot:
+        facts["scope"] = scopecheck.analyse(diff, pr.title)
     facts["classification"] = C.classify(facts, cfg)
     return facts
 
@@ -124,6 +126,8 @@ def show(facts: dict, diff: str, body: str) -> str:
              f"Head: {facts['head_sha']}  Checks: {facts['checks']['summary']}",
              f"Files: {len(facts['files'])} (+{facts['additions']} -{facts['deletions']})", "",
              "Reasons:", *[f"- {r}" for r in c["reasons"]], ""]
+    if facts.get("scope"):
+        lines += ["Scope against the title (references/prs.md, Scope check):", scopecheck.summary(facts["scope"]), ""]
     if c.get("after_fix"):
         lines += [f"Known fix: {c['fix_recipe']} (references/prs.md)" if c.get("fix_recipe") else "Known fix: none; diagnose from the log",
                   f"After the fix: {c['after_fix']}: " + "; ".join(c.get("after_fix_reasons") or []), ""]
