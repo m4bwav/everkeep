@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.6.1 (2026-12-03)
+
+- `references/deps.md`: before escalating a major bump, write a what-will-break block (breaking changes from the migration guide matched against the repo's own call sites). Idea from awesome-llm-apps' dependency_upgrade_advisor (Apache-2.0), written fresh.
+
 ## 0.6.0 (2026-12-03)
 
 - `deps` rows carry a `flags` field and the table a flags column: `yanked` when PyPI marks the pinned version yanked, `deprecated` when npm or nuget.org marks it deprecated. A flagged row shows even when the version is current; rows sort yanked, deprecated, major, then the rest. Idea from awesome-llm-apps' release_radar_agent (Apache-2.0), written fresh.
