@@ -2,6 +2,9 @@
 measured from these times, never from a bot's or package manager's age setting (Renovate skipped its age gate on
 digest updates, CVE-2026-88884; pnpm 10.14 ignored minimum-release-age in the Nx Console incident)."""
 
+# Provenance: current_flags() idea from alla-release-radar,
+# https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/always_on_agents/release_radar_agent (Apache-2.0), written fresh.
+
 from __future__ import annotations
 
 import gzip
