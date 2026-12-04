@@ -1,7 +1,10 @@
 """The modernization gap table (design section 9, duty 4) and the dated deadlines checked on every run.
 
 Provider-neutral checks read files through the adapter; settings come from repo_settings. Deep checks call
-package-modernize's own scripts by path and say "not checked" when it is not installed, never skip silently."""
+package-modernize's own scripts by path and say "not checked" when it is not installed, never skip silently.
+
+The delete-head-branches-on-merge row (harvest ac-janitor): technique adapted from github/awesome-copilot
+https://github.com/github/awesome-copilot/tree/main/agents/janitor.agent.md (MIT), written fresh."""
 
 from __future__ import annotations
 
