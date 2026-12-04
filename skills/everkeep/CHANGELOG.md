@@ -10,6 +10,11 @@ Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (ID
 
 A PR carrying needs-review, do-not-merge, needs owner decision, on hold, blocked or wip now classifies as hold before any other rule, so a PR escalated earlier or held by hand is never merged on a later run. Before: a clean npm group past cooldown with a do-not-merge label was a merge-candidate; after: hold, 4/4 hold labels, ordinary labels unchanged.
 
+### C-20261203-2 · 2026-12-03 · `deps` flags yanked and deprecated pinned versions (0.6.0)
+- because: harvest item alla-release-radar (awesome-llm-apps release_radar_agent, Apache-2.0; written fresh, no code copied)
+- files: scripts/everkeep/registries.py (current_flags, nuget_release), duties.py (deps, sort_rows), cli.py (deps table), tests/test_util.py
+- A pinned version its registry has yanked or deprecated was invisible when no newer version existed and sorted among patch bumps when one did. It now heads the list; no PR decision rule changed.
+
 ### C-20261203-1 · 2026-12-03 · Scope check of a diff against its title (`prs show`, `keep.py creep`)
 - because: harvest item alla-scope-creep (awesome-llm-apps agent_skills/scope-creep-detector, Apache-2.0, Matt Van Horn; written fresh, no code copied)
 - files: scripts/everkeep/scopecheck.py (new), prs.py (gather_pr, show), cli.py (creep), references/prs.md (Scope check), tests/test_scopecheck.py

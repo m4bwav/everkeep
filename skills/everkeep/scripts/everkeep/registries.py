@@ -68,7 +68,8 @@ def nuget_release(pkg: str, version: str) -> dict:
             entry = it.get("catalogEntry") or {}
             if _norm(entry.get("version", "")) == want:
                 return {"published": entry.get("published"), "publisher": None, "trusted_publisher": None,
-                        "exists": True, "listed": entry.get("listed", True)}
+                        "exists": True, "listed": entry.get("listed", True),
+                        "deprecated": bool(entry.get("deprecation"))}
     return {"published": None, "exists": False}
 
 
@@ -104,6 +105,24 @@ def pypi_release(pkg: str, version: str) -> dict:
     doc = fetch_json(f"https://pypi.org/pypi/{urllib.parse.quote(pkg)}/{urllib.parse.quote(_norm(version))}/json")
     urls = doc.get("urls") or []
     return {"published": urls[0].get("upload_time_iso_8601") if urls else None, "exists": True, "publisher": None}
+
+
+# idea: release_radar_agent in Shubhamsaboo/awesome-llm-apps (Apache-2.0), written fresh
+def current_flags(eco: str, name: str, version: str) -> list[str]:
+    """Registry marks on the version a repo pins now: yanked (PyPI) or deprecated (npm, nuget.org). [] when unknown."""
+    v = _norm(version)
+    try:
+        if eco == "npm":
+            doc = fetch_json("https://registry.npmjs.org/" + urllib.parse.quote(name, safe="@"))
+            return ["deprecated"] if ((doc.get("versions") or {}).get(v) or {}).get("deprecated") else []
+        if eco == "nuget":
+            return ["deprecated"] if nuget_release(name, v).get("deprecated") else []
+        if eco == "pypi":
+            doc = fetch_json(f"https://pypi.org/pypi/{urllib.parse.quote(name)}/{urllib.parse.quote(v)}/json")
+            return ["yanked"] if (doc.get("info") or {}).get("yanked") else []
+    except (FetchError, AttributeError, KeyError, TypeError, ValueError):
+        pass
+    return []
 
 
 def dotnet_sdk_release(version: str) -> dict:

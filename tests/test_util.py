@@ -55,3 +55,28 @@ class Times(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CurrentFlagsTest(unittest.TestCase):
+    """Registry marks on a pinned version, from invented registry documents (no network)."""
+
+    def setUp(self):
+        from everkeep import registries as R
+        self.R = R
+        R._CACHE.update({
+            "https://pypi.org/pypi/oldlib/1.2.0/json": {"info": {"yanked": True, "yanked_reason": "bad build"}},
+            "https://pypi.org/pypi/oldlib/1.3.0/json": {"info": {"yanked": False}},
+            "https://registry.npmjs.org/left-padder": {"versions": {"1.0.0": {"deprecated": "use pad-start"}, "2.0.0": {}}},
+        })
+
+    def test_flags_and_sort(self):
+        from everkeep.duties import sort_rows
+        R = self.R
+        self.assertEqual(R.current_flags("pypi", "oldlib", "1.2.0"), ["yanked"])
+        self.assertEqual(R.current_flags("pypi", "oldlib", "1.3.0"), [])
+        self.assertEqual(R.current_flags("npm", "left-padder", "v1.0.0"), ["deprecated"])
+        self.assertEqual(R.current_flags("npm", "left-padder", "2.0.0"), [])
+        self.assertEqual(R.current_flags("cargo", "x", "1.0.0"), [])
+        rows = [{"package": "p", "bump": "patch", "flags": []}, {"package": "m", "bump": "major", "flags": []},
+                {"package": "d", "bump": "minor", "flags": ["deprecated"]}, {"package": "y", "bump": "patch", "flags": ["yanked"]}]
+        self.assertEqual([r["package"] for r in sort_rows(rows)], ["y", "d", "m", "p"])

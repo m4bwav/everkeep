@@ -182,6 +182,14 @@ def dependabot_ignores(text: str) -> dict:
     return out
 
 
+def sort_rows(rows: list) -> list:
+    """Yanked first, then deprecated, then major bumps, then the rest."""
+    def rank(r):
+        f = r.get("flags") or []
+        return 0 if "yanked" in f else 1 if "deprecated" in f else 2 if r.get("bump") == "major" else 3
+    return sorted(rows, key=rank)
+
+
 def deps(entry: dict, store, limit: int = 40) -> dict:
     cfg = store.config()
     repo = entry["repo"]
@@ -209,7 +217,8 @@ def deps(entry: dict, store, limit: int = 40) -> dict:
         kind = bump_kind(cur, latest or "") if latest and cur and cur != latest else "current"
         if kind in ignored.get(name, ()):  # e.g. majors ignored: smaller updates of it still come as PRs
             return held.append(f"{name} {current}: {kind} updates ignored in dependabot.yml (latest {latest})")
-        rows.append({"ecosystem": eco, "package": name, "current": cur, "latest": latest, "bump": kind,
+        flags = R.current_flags(eco, name, cur) if cur else []
+        rows.append({"ecosystem": eco, "package": name, "current": cur, "latest": latest, "bump": kind, "flags": flags,
                      "latest_published": published, "age_days": age_days(parse_time(published))})
 
     if "package.json" in paths:
@@ -239,7 +248,8 @@ def deps(entry: dict, store, limit: int = 40) -> dict:
     if pv:
         m = re.search(r"m_EditorVersion:\s*(\S+)", (p.file(repo.id, pv) or b"").decode("utf-8", "replace"))
         toolchains.append({"tool": "Unity editor", "value": m.group(1) if m else "?", "floor": "6000.3 LTS (6.0 LTS ends October 2026)"})
-    return {"repo": entry["id"], "outdated": [r for r in rows if r["bump"] != "current"], "checked": len(rows),
+    outdated = sort_rows([r for r in rows if r["bump"] != "current" or r["flags"]])
+    return {"repo": entry["id"], "outdated": outdated, "checked": len(rows),
             "toolchains": toolchains, "errors": errors, "held": held}
 
 
