@@ -69,6 +69,13 @@ Best sources (primary first): the GitHub changelog and REST docs, npm/NuGet/PyPI
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261203-1 · 2026-12-03 · Tooling: review-thread loop (awesome-copilot copilot-pr-autopilot); not built
+- Summary: the MIT skill runs a bounded review loop over GraphQL: request a Copilot review, list threads with `isResolved: false` (first comment's author, path, line, body), fix, reply and resolve, resolve threads GitHub marks `isOutdated`, triage nits, stop after a set number of rounds. A read-only fact for everkeep would be "unresolved and outdated review threads per PR" in `prs show`. Not built: across the 1,000 most recent PRs on the maintainer's repositories (one GraphQL search, 2026-12-03) no PR had a single review thread, so the fact would read 0 everywhere. Revisit when someone else reviews these repos or Copilot review is turned on; then the query is `reviewThreads { isResolved isOutdated comments(first:1) }`, paginated, behind the provider interface. Replying, resolving and requesting reviews stay out: everkeep writes only through `act` with templated comments.
+- Track: tooling
+- Sources: https://github.com/github/awesome-copilot/tree/main/skills/copilot-pr-autopilot (read 2026-12-03)
+- Magnitude: minor
+- Applied: none
+
 ### R-20261113-1 · 2026-11-13 · Book: Accelerate (Forsgren, Humble, Kim, 2018)
 - Lead time, how long a broken main stays broken, release cadence and the rate of follow-up fixes are the delivery measures worth watching; flaky checks and long-lived branches slow them. Adopted as plain per-repo numbers. The book's performance bands come from a 2014-17 company survey and are not carried: a solo maintainer's repos are not that population. Book rule, unverified for this setting: no check here shows these numbers predict anything for one-person repos.
 - Not built (notes): change against the previous run's numbers; a note on human PRs open for long.
