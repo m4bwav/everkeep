@@ -69,6 +69,13 @@ Best sources (primary first): the GitHub changelog and REST docs, npm/NuGet/PyPI
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261204-3 · 2026-12-04 · Practice: weekly stale-comment sync draft PR (awesome-copilot weekly-comment-sync); not built
+- Summary: the MIT gh-aw workflow runs weekly, reads recent commits, keeps only comments and README snippets the code plainly contradicts, makes text-only edits (plus the repo's usual version and CHANGELOG step) in one draft PR, and calls noop when clean. It is prompt text; no check, no measured numbers. Measured 2026-12-04: of 273 commits since 2026-10-01 on everkeep (37), evergreen (189) and everlast (47), none fixed a stale comment or docstring (commit-message grep); comparing everkeep's 15 cli.py subcommands with SKILL.md and README found nothing documented that no longer exists (inventory and creep are described in README and references/prs.md). The mechanical half is already covered: everlast lint checks dead links in the doc set's top files (everlast R-20261204-4) and docs-on-change found 0 of 32 code commits missing a needed doc update (everlast R-20261204-2). Revisit if stale-text fixes start showing up in history; then a deterministic check (documented subcommands and flags against argparse) beats a weekly model pass.
+- Track: practice
+- Sources: https://github.com/github/awesome-copilot/blob/main/workflows/weekly-comment-sync.md (read 2026-12-04, last changed 2026-04-15)
+- Magnitude: minor
+- Applied: none
+
 ### R-20261204-2 · 2026-12-04 · Tooling: monthly inactive-repo report with archive recommendations (awesome-copilot ospo-stale-repos); not built
 - Summary: the MIT agentic workflow lists an organization's non-archived repos (exempt names and topics skipped), takes `pushed_at` or the default branch's last commit date, marks those idle more than 365 days, and files or updates one issue with a table sorted by days idle. everkeep already reads `pushed_at` in `list_repos` but prints no idle-repo fact. Measured on m4bwav with `gh repo list`, 2026-12-04: 135 repos, 6 archived; 9 non-archived with no push since 2025-12-04, 3 of them sources (journey2 2024-03-14, umbracoblog 2022-11-27, AspNetCoreReactGraphQLExampleSite 2020-05-15) and 6 forks idle since 2015-2019. A one-off list answers it; a recurring row would repeat the same nine names until Mark decides. Archiving is his call; everkeep never archives. Revisit if the idle count grows; then it is one `gaps` row from `pushed_at` (threshold in config, forks counted apart), no new API call.
 - Track: tooling
