@@ -75,8 +75,13 @@ def audit(entry: dict, store, deep: bool = False) -> dict:
     row("README banner", "ok" if ".github/images/banner" in readme_text else "gap" if readme else "gap",
         "" if readme else "no README", "banner through an image generator")
     # Logo and favicon for every repo, public or private (maintainer's request 2026-12-05).
-    row("logo", "ok" if has_any(".github/images/logo.png", ".github/images/logo.svg") else "gap", "",
-        "logo through an image generator (512x512 .github/images/logo.png)")
+    # An existing icon or logo anywhere is the logo: reuse it, never draw a new one over it.
+    art = sorted(x for x in paths if re.search(r"(?i)(^|/)[^/]*(logo|icon|favicon)[^/]*\.(png|svg|jpe?g|webp)$", x)
+                 and not x.startswith(".github/images/logo."))
+    logo = has_any(".github/images/logo.png", ".github/images/logo.svg")
+    row("logo", "ok" if logo else "gap", "" if logo or not art else "existing art: " + ", ".join(art[:3]),
+        "export the existing art to .github/images/logo.png" if art and not logo
+        else "logo through an image generator (512x512 .github/images/logo.png)")
     row("favicon", "ok" if has_any(".github/images/favicon.ico") else "gap", "",
         "cheap: favicon.ico (16/32/48) from the logo")
     if caps.has("topics"):
