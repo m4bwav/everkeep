@@ -74,6 +74,11 @@ def audit(entry: dict, store, deep: bool = False) -> dict:
     readme_text = _text(p, repo, readme) if readme else ""
     row("README banner", "ok" if ".github/images/banner" in readme_text else "gap" if readme else "gap",
         "" if readme else "no README", "banner through an image generator")
+    # Logo and favicon for every repo, public or private (maintainer's request 2026-12-05).
+    row("logo", "ok" if has_any(".github/images/logo.png", ".github/images/logo.svg") else "gap", "",
+        "logo through an image generator (512x512 .github/images/logo.png)")
+    row("favicon", "ok" if has_any(".github/images/favicon.ico") else "gap", "",
+        "cheap: favicon.ico (16/32/48) from the logo")
     if caps.has("topics"):
         row("topics", "ok" if len(repo.topics) >= 5 else "gap", f"{len(repo.topics)} topics", "cheap: topics.py suggest")
     if "plugin" in ecos:

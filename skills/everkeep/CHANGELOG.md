@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261205-1 · 2026-12-05 · Logo and favicon gap rows (0.8.0)
+- because: user request (every plugin, public or private, gets a logo and favicon)
+- files: scripts/everkeep/gaps.py, references/gaps.md (What the table checks; Fixing)
+
+Two new rows on every repo, with the recipe in the Fixing table.
+
 ### C-20261204-1 · 2026-12-04 · Gap row for deleting head branches on merge (0.7.1)
 - because: user request (harvestwright ac-janitor; idea from awesome-copilot janitor agent, MIT, written fresh)
 - files: scripts/everkeep/gaps.py (settings rows), tests/test_seam.py, tests/fixtures/account.json
