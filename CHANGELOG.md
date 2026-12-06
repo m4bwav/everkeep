@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.8.0 (2026-12-05)
+
+- `gaps`: `logo` (512x512 `.github/images/logo.png`) and `favicon` (`.github/images/favicon.ico`) rows on every repository, public and private, at the maintainer's request.
+
 ## 0.7.1 (2026-12-04)
 
 - `gaps`: a `delete head branches on merge` row from the repository setting (report only; fix is ask first). The stale-branch row counts branches older than 90 days, so branches left by merged PRs went unreported: on 2026-12-04 2 of this repository's 3 branches were merged-PR heads (stale local tracking refs had shown 25 more, since pruned by hand), and 102 of the maintainer's 121 source repos had the setting off. Technique adapted from github/awesome-copilot agents/janitor.agent.md (MIT), "measure first" applied to branches; written fresh.
