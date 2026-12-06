@@ -61,6 +61,8 @@ GitHub only for now, through the `gh` CLI and whatever `gh auth login` holds. Ev
 
 ## Install
 
+New to this? Start with [Getting started](https://github.com/m4bwav/everkeep/wiki/Getting-Started): it walks through installing Python, the GitHub CLI and the plugin, step by step per OS.
+
 Claude Code, from a clone:
 
 ```
@@ -69,7 +71,7 @@ claude plugin marketplace add ./everkeep
 claude plugin install everkeep@everkeep
 ```
 
-Other agents that read Agent Skills (`SKILL.md`): link or copy `skills/everkeep` into their skills folder (`~/.claude/skills/`, `~/.agents/skills/`). The tool alone needs Python 3.10 or newer and a logged-in `gh`.
+Other agents that read Agent Skills (`SKILL.md`): link or copy `skills/everkeep` into their skills folder (`~/.claude/skills/`, `~/.agents/skills/`). The tool alone needs [Python 3.10 or newer](https://github.com/m4bwav/everkeep/wiki/Install-Python) and a logged-in [`gh`](https://github.com/m4bwav/everkeep/wiki/Install-GitHub-CLI).
 
 Your own settings (who escalations go to, packages that always need a human, saved selections, caps, learning mode) go in `~/.everkeep/overlay/overlay.json`, outside every repository. The keys and their defaults are in `DEFAULTS` in [state.py](skills/everkeep/scripts/everkeep/state.py).
 
