@@ -2,6 +2,10 @@
 
 Plugin versions. Reasoned changes to the skill are in `skills/everkeep/CHANGELOG.md`.
 
+## 0.8.1 (2026-12-05)
+
+- `gaps`: the logo row names art the repo already has (plugin icon, SVG favicon, logo files) and says to export it instead of generating a new logo; a batch nearly redrew three existing logos.
+
 ## 0.8.0 (2026-12-05)
 
 - `gaps`: `logo` (512x512 `.github/images/logo.png`) and `favicon` (`.github/images/favicon.ico`) rows on every repository, public and private, at the maintainer's request.
