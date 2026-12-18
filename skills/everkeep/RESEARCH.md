@@ -69,6 +69,16 @@ Best sources (primary first): the GitHub changelog and REST docs, npm/NuGet/PyPI
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261218-2 · 2026-12-18 · Tooling and practice: per-repo Dependabot triage skills only; nothing account-wide
+- Summary: tessl/skills.sh list per-repository Dependabot skills (matthew-a-carr/triage-dependabot: conservative merge/hold/close/escalate, flagged for prompt injection from PR text; nick2bad4u GitHub Security Alerts skill: one repo's alert export). None covers a whole account; everkeep's account loop and injection handling stay ahead. GitHub's Copilot app daily automation for Dependabot triage (2026-08) is the closest hosted equivalent. Testing: nothing new. Changelog 2026-12-15: Dependabot version updates can now be triggered through the REST API (GA); 2026-12-15 Agent Merge adds review fixes; 2026-12-14 npm ends direct publishing with bypass-2FA tokens (already in gaps.md calendar).
+- Track: tooling, practice, subject. Sources: https://tessl.io/registry/matthew-a-carr/triage-dependabot, https://blog.github.com/changelog/
+- magnitude 0.15 · applied: none (note)
+
+### R-20261218-1 · 2026-12-18 · Subject: Dependabot alerts on repos inactive for a year are archived (since 2026-12-08)
+- Summary: GitHub turns Dependabot alerts off on most repositories with no activity in the past year and archives their alerts (not deleted). A push, or switching alerts on again, restores them and restarts the clock. Exempt: repos under an enforced security configuration. So an empty alerts list on a dormant repo is not a clean bill; everkeep must check whether alerts are on before reading zero as clean.
+- Track: subject. Sources: https://github.blog/changelog/2026-11-10-dependabot-alerts-will-pause-on-inactive-repositories, https://blog.github.com/changelog/ (2026-12-08 entry)
+- magnitude 0.35 · applied: C-20261218-1
+
 ### R-20261204-4 · 2026-12-04 · Practice: per-item relevance check of old issues and PRs with a rolled-up summary (awesome-copilot relevance-check, relevance-summary); not built
 - Summary: two MIT gh-aw workflows. A maintainer types /relevance-check on an issue or PR; the agent reads it, checks whether the named files and symbols still exist and whether a later commit or PR resolved or superseded it, and posts one comment (cap 1) with Still Relevant, Likely Outdated or Needs Discussion plus a keep-open, consider-closing or needs-input recommendation. A manual second workflow collects those comments into one summary issue. Prompt text only, no measured numbers. Measured on owner m4bwav with the search API, 2026-12-04: 5 open issues, all his own, oldest 2026-10-09 (8 weeks); 32 open PRs, oldest 2026-10-19, 27 Dependabot (handled by `prs`), 3 from a collaborator under 3 days old; 0 items older than 90 days. Earlier counts agree: 0 issues from others in 13 weeks (R-20261204-1 org health) and 0 review threads in 1000 PRs (R-20261203-1). Nothing old is left to judge, and posting comments is a write everkeep does not do. Revisit if open items older than 90 days appear; then a read-only `prs`/issues fact (referenced paths still exist, a later merged PR names the item) beats a model comment.
 - Track: practice

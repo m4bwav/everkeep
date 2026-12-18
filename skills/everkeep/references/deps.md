@@ -6,6 +6,8 @@ Read when `KEEP deps` or `KEEP vulns` has output to act on. Sources: [ecosystem 
 
 `KEEP vulns` reads the host's alerts (Dependabot, code scanning, secret scanning) and runs the neutral scanners on the local clone (or a throwaway one with `--clone`):
 
+Since 2026-12-08 GitHub switches Dependabot alerts off on most repositories with no activity for a year and archives their alerts (not deleted). An empty alert list on a dormant repo is therefore "alerts off", not clean: check `GET /repos/{o}/{r}/vulnerability-alerts` first, and switching alerts back on (D11) or a push restores the archived alerts.
+
 | Tool | Command | Exit codes |
 |---|---|---|
 | osv-scanner 2.x | `osv-scanner scan source -r --format json DIR` | 0 clean, 1 findings, 128 nothing to scan (not a failure) |

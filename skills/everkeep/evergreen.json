@@ -13,9 +13,9 @@
   "source": null,
   "topic": "Maintaining GitHub repositories and packages with an AI agent: PR triage of Dependabot/Renovate and human PRs, cooldowns and supply-chain signals (lockfile diffs, publisher changes, compromised versions), GitHub REST/gh behaviour (async merge, alerts, rulesets, PR caps, rate limits), vulnerability scanners (osv-scanner, npm audit, dotnet), toolchain EOL dates, AI-PR spam signals, other hosts (GitLab, Forgejo/Gitea, Bitbucket, Azure DevOps)",
   "tier": "fast",
-  "interval_days": 11.67,
-  "last_checked": "2026-11-15",
-  "next_due": "2026-11-27",
+  "interval_days": 7.78,
+  "last_checked": "2026-12-18",
+  "next_due": "2026-12-27",
   "verify_at_use": false,
   "volatile_claims": [
     "GitHub async merge PUT /pulls/{n}/merge-async with sha, GA 2026-10-01 (docs read 2026-10-13)",
@@ -25,13 +25,7 @@
     "claude -p lock-down flags in references/schedule.md (--setting-sources, disableAllHooks, --strict-mcp-config, --tools) unverified by a run"
   ],
   "contradiction": null,
-  "events": [
-    {
-      "date": "2026-12-02",
-      "settle_days": 3,
-      "note": "pull_request_target blocked by default on public repos without an event policy; confirm the rollout and update gaps.md"
-    }
-  ],
+  "events": [],
   "streak": {
     "quiet": 0,
     "pinned_min": 0,
@@ -62,12 +56,18 @@
       "m": 0.2,
       "interval_after": 11.67,
       "note": "minor: Dependabot version updates support APM (apm.yml), 2026-11-04 changelog; cost: searches 1 · fetches 0 · tool calls 1"
+    },
+    {
+      "date": "2026-12-18",
+      "m": 0.35,
+      "interval_after": 7.78,
+      "note": "Dependabot alerts archived on year-inactive repos since 2026-12-08 (deps.md); no account-wide rival skill; cost: searches 2 · fetches 2 · tool calls 6"
     }
   ],
   "counts": {
     "learnings": 0,
     "changes": 0,
-    "research": 3,
+    "research": 4,
     "tests": 1
   },
   "consolidate_every": 25,
