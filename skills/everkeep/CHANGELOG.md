@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-1 · 2026-12-18 · Dormant repos: empty alert list is not clean
+- because: R-20261218-1
+- files: references/deps.md (Vulnerabilities)
+- Adds that GitHub archives Dependabot alerts on repos with no activity for a year (since 2026-12-08); `vulns` reads zero there as "alerts off", and switching alerts on (D11) restores them.
+
 ### C-20261205-2 · 2026-12-05 · Logo row reuses existing art (0.8.1)
 - because: user correction ("askwright already has a logo"): the first rollout batch queued new logos for askwright, evergreen-protocol and fetchwright, which all had one
 - files: scripts/everkeep/gaps.py, references/gaps.md (Fixing)
