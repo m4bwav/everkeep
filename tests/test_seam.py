@@ -70,6 +70,16 @@ class Seam(EnvCase):
         self.assertIn("| size-budget gate | ok |", out)
         self.assertIn("| delete head branches on merge | ok |", out)
 
+    def test_vulns_reports_alerts_off_instead_of_clean(self):
+        # A dormant repo with Dependabot alerts switched off lists zero alerts; that must not read as clean.
+        code, out, err = keep("vulns", "--repo", "owner/private-site")
+        self.assertEqual(code, 0, err)
+        self.assertIn("- dependency alerts: alerts off", out)
+        self.assertNotIn("- dependency alerts: 0", out)
+        code, out, err = keep("vulns", "--repo", "owner/npm-lib")
+        self.assertEqual(code, 0, err)
+        self.assertIn("- dependency alerts: 0", out)
+
     def test_run_and_digest_through_the_fake_adapter(self):
         code, out, err = keep("run", "start", "--all", "--duties", "prs,gaps")
         self.assertEqual(code, 0, err)

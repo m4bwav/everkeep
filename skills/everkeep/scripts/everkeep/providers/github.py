@@ -354,6 +354,19 @@ class GitHubProvider(Provider):
             return self._try(lambda: str(self.api(f"repos/{repo_path}/git/tags/{ref['sha']}", jq=".tagger.date")).strip())
         return self._try(lambda: str(self.api(f"repos/{repo_path}/commits/{ref['sha']}", jq=".commit.committer.date")).strip())
 
+    def alerts_enabled(self, repo, kind):
+        if kind != "dependency":
+            return None
+        try:
+            self.api(f"repos/{repo.path}/vulnerability-alerts")  # 204 when Dependabot alerts are on
+            return True
+        except NotFound:
+            return False  # 404: off (or this login cannot see the setting)
+        except (AuthMissing, RateLimited):
+            raise
+        except EverkeepError:
+            return None
+
     def alerts(self, repo, kind):
         path = {"dependency": "dependabot/alerts", "code": "code-scanning/alerts", "secret": "secret-scanning/alerts"}[kind]
         try:
