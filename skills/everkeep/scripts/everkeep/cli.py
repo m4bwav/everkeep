@@ -11,7 +11,7 @@ from pathlib import Path
 from . import VERSION
 from . import act as A
 from . import duties as D
-from . import delivery as D
+from . import delivery as DLV
 from . import gaps as G
 from . import prs as P
 from . import report as REP
@@ -135,7 +135,7 @@ def cmd_gaps(args, store):
             return f"## {g['repo']}\n\nnot checked: {g['error']}"
         md = f"## {g['repo']}\n\n" + md_table(["gap", "status", "detail", "fix"], [[x["gap"], x["status"], x["detail"], x["fix"]] for x in g["gaps"]])
         if g.get("delivery"):
-            md += "\n\nDelivery: " + D.line(g["delivery"])
+            md += "\n\nDelivery: " + DLV.line(g["delivery"])
         if g["deadlines"]:
             md += "\n\nDeadlines:\n" + "\n".join(f"- {d['date']}: {d['what']} ({d['where']})" for d in g["deadlines"])
         if g["not_checked"]:
@@ -147,6 +147,7 @@ def cmd_gaps(args, store):
 def cmd_vulns(args, store):
     def render(v):
         lines = [f"## {v['repo']}", ""]
+        lines += [f"- {kind} alerts: alerts off" for kind in v.get("alerts_off", [])]
         for kind, items in v["alerts"].items():
             lines.append(f"- {kind} alerts: {len(items)}" + "".join(f"\n  - {a['severity']} {a['package']}" + (f" ({a['scope']})" if a.get("scope") else "")
                                                                     + f" {a['summary'][:80]} {a['url']}" for a in items[:10]))

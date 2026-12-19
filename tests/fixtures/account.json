@@ -136,6 +136,7 @@
       "files": {"client/package.json": "{\"private\": true}", "README.md": "# site\n"},
       "settings": {},
       "alerts": {"dependency": [], "code": null, "secret": null},
+      "alerts_enabled": {"dependency": false},
       "prs": [
         {
           "number": 42, "title": "Bump the minor-and-patch group in /client with 5 updates", "author": "dependabot[bot]", "author_kind": "bot",

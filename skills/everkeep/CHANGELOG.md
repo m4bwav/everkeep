@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-2 · 2026-12-18 · vulns checks alerts are on before calling zero clean (0.9.0)
+- because: user request (sweep answer "everkeep-vulns"); R-20261218-1
+- files: scripts/everkeep/duties.py (vulns), scripts/everkeep/providers/base.py, github.py, fake.py (alerts_enabled), scripts/everkeep/cli.py (vulns render, import alias), tests/test_seam.py
+- `vulns` asks the host whether Dependabot alerts are switched on (`GET /repos/{o}/{r}/vulnerability-alerts`, 204 on, 404 off) and reports "alerts off" instead of zero alerts. Also fixes `vulns`, `deps`, `kb` and `research` crashing with AttributeError: `delivery` was imported under the same alias as `duties`.
+
 ### C-20261218-1 · 2026-12-18 · Dormant repos: empty alert list is not clean
 - because: R-20261218-1
 - files: references/deps.md (Vulnerabilities)

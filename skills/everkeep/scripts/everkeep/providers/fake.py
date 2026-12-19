@@ -145,6 +145,9 @@ class FakeProvider(Provider):
             raise Unsupported(f"{kind} alerts off for this repo")
         return [Alert(kind=kind, **x) for x in a[kind]]
 
+    def alerts_enabled(self, repo, kind):
+        return (self._r(repo).get("alerts_enabled") or {}).get(kind)
+
     def clone_url(self, repo):
         return f"https://example.invalid/{repo.path}.git"
 

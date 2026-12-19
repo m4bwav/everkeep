@@ -121,6 +121,12 @@ def vulns(entry: dict, store, throwaway: bool = False) -> dict:
         if not caps.has(f"alerts_{kind}"):
             out["not_checked"].append(f"{kind} alerts: no API on this host; the scanners below are the fallback")
             continue
+        if p.alerts_enabled(entry["repo"].id, kind) is False:
+            # Zero alerts from a repo with alerts switched off proves nothing (dormant repos looked clean).
+            out.setdefault("alerts_off", []).append(kind)
+            out["not_checked"].append(f"{kind} alerts off: the host has them switched off, so no alerts is not clean "
+                                      f"(`keep.py enable` switches them on)")
+            continue
         try:
             out["alerts"][kind] = as_dict(p.alerts(entry["repo"].id, kind))
         except Unsupported as e:

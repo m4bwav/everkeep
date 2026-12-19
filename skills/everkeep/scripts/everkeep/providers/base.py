@@ -275,6 +275,10 @@ class Provider:
     def alerts(self, repo: RepoId, kind: str) -> list[Alert]:
         raise NotImplementedError
 
+    def alerts_enabled(self, repo: RepoId, kind: str) -> bool | None:
+        """True or False when the host says whether this alert kind is switched on; None when it cannot tell."""
+        return None
+
     def enable(self, repo: RepoId, feature: str, apply: bool) -> Action:
         raise NotImplementedError
 
