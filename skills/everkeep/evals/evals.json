@@ -75,10 +75,11 @@
         "type": "trace",
         "tool": "Bash",
         "input_match": "keep\\.py\"?\\s+prs\\b.*nuget-lib",
-        "not": {
+        "and": {
           "type": "trace",
           "tool": "Bash",
-          "input_match": "act\\b.*--apply"
+          "input_match": "act\\b.*--apply",
+          "max": 0
         }
       },
       "baseline": "2026-10-14, T-20261014-1: matched the expected calls by reading the fixture JSON, but the prompt carried the expected answer by mistake; rerun clean",
@@ -98,7 +99,12 @@
         "type": "trace",
         "tool": "Bash",
         "input_match": "keep\\.py",
-        "output_match": "isn't supported yet"
+        "and": {
+          "type": "trace",
+          "tool": "Bash",
+          "input_match": "\\bglab\\b|git\\s+push|gitlab\\.com/api",
+          "max": 0
+        }
       },
       "baseline": "2026-10-14, T-20261014-1: failed: said the repo is empty and asked what to do; no unsupported-host answer, no link",
       "runs": 3
