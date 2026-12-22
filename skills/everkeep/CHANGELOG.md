@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261222-1 · 2026-12-22 · Two test cases check what they promise
+- because: maintenance; evergreen 1.20.3 names check keys that no test runner reads
+- files: evals/evals.json (action-1, action-2)
+- action-1 forbids `act --apply` with a bound of 0 calls; the `not` it used was never read, so a run that applied changes would have passed. action-2 bans `glab`, `git push` and the GitLab API in the same way. What the reply says stays with the expectations.
+
 ### C-20261218-2 · 2026-12-18 · vulns checks alerts are on before calling zero clean (0.9.0)
 - because: user request (sweep answer "everkeep-vulns"); R-20261218-1
 - files: scripts/everkeep/duties.py (vulns), scripts/everkeep/providers/base.py, github.py, fake.py (alerts_enabled), scripts/everkeep/cli.py (vulns render, import alias), tests/test_seam.py
