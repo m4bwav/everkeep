@@ -124,7 +124,15 @@ def _dotnet(path: Path) -> dict:
             for pk in fw.get("topLevelPackages", []) + fw.get("transitivePackages", []):
                 if pk.get("vulnerabilities"):
                     hits.add(f"{pk.get('id')} {pk.get('resolvedVersion')}")
-    return {"tool": "dotnet package list --vulnerable", "status": "ok", "findings": len(hits), "detail": ", ".join(sorted(hits)[:10])}
+    # A restore that failed and a project it cannot read (packages.config) come as JSON too. What it did find still counts.
+    why = "; ".join(x.get("text", "") for x in data.get("problems", []) if x.get("level") == "error")
+    if not why and "projects" not in data:
+        why = (p.stderr or "").strip() or "no answer"
+    out = {"tool": "dotnet package list --vulnerable", "status": "error" if why else "ok",
+           "detail": "; ".join(x for x in (", ".join(sorted(hits)[:10]), why[-300:]) if x)}
+    if hits or not why:
+        out["findings"] = len(hits)
+    return out
 
 
 def vulns(entry: dict, store, throwaway: bool = False) -> dict:

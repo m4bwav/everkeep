@@ -26,6 +26,13 @@ NO_REGISTRY = {"message": "request to http://127.0.0.1:9/-/npm/v1/security/advis
 NO_LOCKFILE = {"error": {"code": "ENOLOCK", "summary": "This command requires an existing lockfile.", "detail": "Try creating one first"}}
 FOUND = {"auditReportVersion": 2, "vulnerabilities": {}, "metadata": {"vulnerabilities": {"info": 0, "low": 1, "moderate": 0, "high": 2, "critical": 0, "total": 3}}}
 
+# What `dotnet package list --vulnerable --format json` prints, with exit code 1, when the restore fails or a project uses packages.config (SDK 10.0.401).
+NO_RESTORE = {"version": 1, "problems": [{"text": "Restore failed. Run `dotnet restore` for more details on the issue.", "level": "error"}]}
+OLD_PROJECT = {"version": 1, "projects": [{"path": "old.csproj"}], "problems": [{"project": "old.csproj", "level": "error", "text": "The project `old.csproj` uses "
+               "package.config for NuGet packages, while the command works only with package reference projects."}]}
+VULNERABLE = {"path": "a.csproj", "frameworks": [{"framework": "net8.0", "topLevelPackages": [{"id": "Newtonsoft.Json", "requestedVersion": "12.0.1",
+              "resolvedVersion": "12.0.1", "vulnerabilities": [{"severity": "High", "advisoryurl": "https://github.com/advisories/GHSA-5crp-9r3c-p9vr"}]}]}]}
+
 
 def done(code=0, out="", err=""):
     return subprocess.CompletedProcess([], code, out if isinstance(out, str) else json.dumps(out), err)
@@ -96,6 +103,21 @@ class Scanners(EnvCase):
                             (done(1, "<html>"), "no answer")):
             with mock.patch.object(D, "run", lambda *a, **k: answer):
                 self.assertEqual(D._npm_audit(self.clone), {"tool": "npm audit", "status": "error", "detail": why})
+
+    def test_dotnet_names_a_project_it_could_not_read_and_keeps_what_it_found(self):
+        def scan(*answer):
+            with mock.patch.object(D, "run", lambda *a, **k: done(*answer)):
+                got = D._dotnet(self.clone)
+            self.assertEqual(got.pop("tool"), "dotnet package list --vulnerable")
+            return got
+        old, found = OLD_PROJECT["problems"][0]["text"], "Newtonsoft.Json 12.0.1"
+        self.assertEqual(scan(1, NO_RESTORE), {"status": "error", "detail": NO_RESTORE["problems"][0]["text"]})
+        self.assertEqual(scan(1, OLD_PROJECT), {"status": "error", "detail": old})
+        self.assertEqual(scan(1, {**OLD_PROJECT, "projects": [VULNERABLE, {"path": "old.csproj"}]}), {"status": "error", "findings": 1, "detail": f"{found}; {old}"})
+        self.assertEqual(scan(1, "", "the SDK was not found"), {"status": "error", "detail": "the SDK was not found"})
+        self.assertEqual(scan(0, {"projects": [VULNERABLE]}), {"status": "ok", "findings": 1, "detail": found})
+        self.assertEqual(scan(0, {"projects": [{"path": "a.csproj"}], "problems": [{"level": "warning", "text": "slow source"}]}),
+                         {"status": "ok", "findings": 0, "detail": ""})
 
     def test_what_is_shipped_stays_open_when_the_second_audit_fails(self):
         for second in (done(1, NO_REGISTRY), too_slow):

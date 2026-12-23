@@ -12,12 +12,14 @@ Since 2026-12-08 GitHub switches Dependabot alerts off on most repositories with
 |---|---|---|
 | osv-scanner 2.x | `osv-scanner scan source -r --format json DIR` | 0 clean, 1 findings, 128 nothing to scan (not a failure) |
 | npm | `npm audit --json`, `npm audit signatures` | 1 means findings |
-| .NET | `dotnet package list --vulnerable --include-transitive --format json` | exits 0 with findings: parse the JSON |
+| .NET | `dotnet package list --vulnerable --include-transitive --format json` | exits 0 with findings: parse the JSON. 1 with `problems` in it: a restore failed, or a project uses `packages.config` |
 | pip-audit | `pip-audit -f json` | top level `{"dependencies", "fixes"}` |
 
 A missing scanner is reported with its install line (`winget install Google.OSVScanner`); pass it on. Never install a tool without the user's yes.
 
 A scanner that gave no answer (the registry is down, there is no lockfile, it reached its time limit) has the status `error` and the reason. Run it again before you call the repository clean.
+
+.NET knows only what its sources know. With nothing but a feed that holds no vulnerability data (a folder, many private feeds) it says "no vulnerable packages" even for a package with a known advisory. nuget.org under `auditSources` in nuget.config solves that (SDK 9.0.300 and later). The `sources` field of the JSON shows who was asked.
 
 What to do with a finding:
 - A patch or minor fix in a direct dependency: the same rules as a bot PR. Usually Dependabot's security update already opened one; if not, open an everkeep PR on a branch `everkeep/fix-<id>`, at most two open everkeep PRs per repo.
