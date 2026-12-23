@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261223-1 · 2026-12-23 · A command without an answer is named, and never stops the run (0.9.1)
+- because: `subprocess.run(timeout=)` ends only the first process, so on Windows an `npm audit` at its limit was waited for all the same. No caller caught the error either: one slow command ended a run over every repository. npm reports its own failure as JSON, and with the registry down a project with three critical findings read "ok, 0 findings". .NET does the same for a solution it cannot restore and for a project with `packages.config`.
+- files: scripts/everkeep/run_limited.py (new, a copy from pythonwright 0.2.0), scripts/everkeep/util.py (run), duties.py (Clone, npm audit, dotnet, vulns, vault_registry), gaps.py (deep checks), report.py, providers/github.py (wiki_exists), references/deps.md, tests/test_limits.py (new)
+- At its limit a command is ended with everything it started (on Windows; elsewhere the first process is the program itself). It fails its repository, and the run goes on. A scanner without an answer has the status `error` with the reason, in `vulns` and in the digest. When .NET could read only some projects, its findings stay beside the reason. The part of an audit that is in shipped dependencies stays open when the second audit fails; before, it read 0. A clone that failed says why and is removed. The wiki check, the deep gap checks and the vault count as not checked.
+
 ### C-20261222-1 · 2026-12-22 · Two test cases check what they promise
 - because: maintenance; evergreen 1.20.3 names check keys that no test runner reads
 - files: evals/evals.json (action-1, action-2)

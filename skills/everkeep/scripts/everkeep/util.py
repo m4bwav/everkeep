@@ -12,6 +12,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+from .run_limited import run_limited
+
 
 class EverkeepError(Exception):
     """An error the CLI reports in one line and exits on, with its own exit code."""
@@ -126,10 +128,17 @@ def which(name: str) -> str | None:
 
 def run(cmd: Sequence[str], *, cwd: str | Path | None = None, input_text: str | None = None,
         timeout: float | None = 300, env: dict | None = None) -> subprocess.CompletedProcess:
-    """Run a command with UTF-8 text in and out; never raises on a non-zero exit."""
+    """Run a command with UTF-8 text in and out; never raises on a non-zero exit. One that reaches its time limit is an EverkeepError:
+    it costs the repository at hand, not the run."""
     exe = which(cmd[0]) or cmd[0]
-    return subprocess.run([exe, *cmd[1:]], cwd=cwd, input=input_text, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", timeout=timeout, env=env)
+    # On Windows npm, git and gh are small starters, and only a job ends the program behind them. Elsewhere the first process is that
+    # program, and a session of its own would take away the terminal git asks a password on.
+    limited = run_limited if os.name == "nt" else subprocess.run
+    try:
+        return limited([exe, *cmd[1:]], timeout=timeout, cwd=cwd, input=input_text, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=env)
+    except subprocess.TimeoutExpired:
+        raise EverkeepError(f"{shell_line(cmd)[:120]} did not finish within {timeout:g} s") from None
 
 
 def shell_line(cmd: Sequence[str]) -> str:

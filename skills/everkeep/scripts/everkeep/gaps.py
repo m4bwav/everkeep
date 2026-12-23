@@ -184,14 +184,17 @@ def audit(entry: dict, store, deep: bool = False) -> dict:
         if pm is None:
             not_checked.append("deep gap checks: package-modernize not installed (PACKAGE_MODERNIZE_HOME)")
         else:
-            t = run(["python", str(pm / "scripts" / "topics.py"), "check", repo.id.path], timeout=120)
-            row("topics (package-modernize topics.py)", "ok" if t.returncode == 0 else "gap", t.stdout.strip()[-300:], "cheap")
-            if entry.get("clone"):
-                lw = run(["bash", str(pm / "scripts" / "lint-workflows.sh"), entry["clone"]], timeout=600)
-                row("workflow lint (actionlint, shellcheck, zizmor)", "ok" if lw.returncode == 0 else "gap",
-                    lw.stdout.strip()[-400:], "fix the findings")
-            else:
-                not_checked.append("workflow lint: no local clone (config clones or clone_roots)")
+            try:
+                t = run(["python", str(pm / "scripts" / "topics.py"), "check", repo.id.path], timeout=120)
+                row("topics (package-modernize topics.py)", "ok" if t.returncode == 0 else "gap", t.stdout.strip()[-300:], "cheap")
+                if entry.get("clone"):
+                    lw = run(["bash", str(pm / "scripts" / "lint-workflows.sh"), entry["clone"]], timeout=600)
+                    row("workflow lint (actionlint, shellcheck, zizmor)", "ok" if lw.returncode == 0 else "gap",
+                        lw.stdout.strip()[-400:], "fix the findings")
+                else:
+                    not_checked.append("workflow lint: no local clone (config clones or clone_roots)")
+            except EverkeepError as e:
+                not_checked.append(f"deep gap checks: {e}")
     today = now()
     deliv = None
     try:

@@ -402,8 +402,10 @@ class GitHubProvider(Provider):
         return f"https://{self.host or 'github.com'}/{repo.path}.git"
 
     def wiki_exists(self, repo):
-        p = run(["git", "ls-remote", f"https://{self.host or 'github.com'}/{repo.path}.wiki.git"], timeout=30,
-                env=None)
+        try:
+            p = run(["git", "ls-remote", f"https://{self.host or 'github.com'}/{repo.path}.wiki.git"], timeout=30)
+        except EverkeepError:
+            return None
         if p.returncode == 0:
             return bool(p.stdout.strip())
         if "not found" in (p.stderr or "").lower():
