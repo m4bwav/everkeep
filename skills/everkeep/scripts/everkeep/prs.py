@@ -8,7 +8,7 @@ from . import classify as C
 from . import cigate, lockdiff, registries, scopecheck
 from .providers.base import as_dict
 from .providers.registry import get_provider
-from .util import EverkeepError, age_days, clean_untrusted, fence_untrusted, parse_time
+from .util import EverkeepError, age_days, fence_untrusted, parse_time, split_hidden
 
 
 def _scripts(raw: bytes | None) -> dict | None:
@@ -161,5 +161,5 @@ def show(facts: dict, diff: str, body: str) -> str:
 
 
 def title_cell(title: str) -> str:
-    t = clean_untrusted(title, 90).replace("`", "'").replace("\n", " ")
-    return t[:90]
+    text, left_out = split_hidden(title or "")
+    return text.replace("`", "'").replace("\n", " ")[:90] + (f" [left out: {left_out}]" if left_out else "")
