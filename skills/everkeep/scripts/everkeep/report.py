@@ -71,7 +71,7 @@ def build(run: dict, store, reviewer: str | None = None) -> str:
             nc(facts["repo"], v.get("not_checked", []))
             n = {k: len(x) for k, x in (v.get("alerts") or {}).items() if x}
             scans = [f"{s['tool']} {s.get('findings', '?')}" + (f" ({s['detail']})" if s.get("detail") else "")
-                     for s in v.get("scanners", []) if s.get("findings")]
+                     for s in v.get("scanners", []) if s.get("findings") or s["status"] == "error"]
             if n or scans:
                 vuln_lines.append(f"- {facts['repo']}: " + ", ".join([f"{c} {k} alerts" for k, c in n.items()] + scans))
         g = d.get("gaps")

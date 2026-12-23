@@ -17,6 +17,8 @@ Since 2026-12-08 GitHub switches Dependabot alerts off on most repositories with
 
 A missing scanner is reported with its install line (`winget install Google.OSVScanner`); pass it on. Never install a tool without the user's yes.
 
+A scanner that gave no answer (the registry is down, there is no lockfile, it reached its time limit) has the status `error` and the reason. Run it again before you call the repository clean.
+
 What to do with a finding:
 - A patch or minor fix in a direct dependency: the same rules as a bot PR. Usually Dependabot's security update already opened one; if not, open an everkeep PR on a branch `everkeep/fix-<id>`, at most two open everkeep PRs per repo.
 - A major, a transitive-only fix, or a dev-only tool: escalate with the advisory and whether shipped code is affected.

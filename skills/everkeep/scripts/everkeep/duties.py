@@ -39,16 +39,22 @@ class Clone:
         self.entry, self.provider, self.allow = entry, provider, allow_throwaway
         self.path: Path | None = None
         self.temp = False
+        self.why = "no local clone (config clones or clone_roots), and --clone not given"
 
     def __enter__(self):
         if self.entry.get("clone"):
             self.path = Path(self.entry["clone"])
         elif self.allow:
-            dest = home() / "clones" / (slug(self.entry["id"]) + f"-{os.getpid()}")
-            p = run(["git", "clone", "--depth", "1", "--quiet", self.provider.clone_url(self.entry["repo"].id), str(dest)],
-                    timeout=600)
-            if p.returncode == 0:
-                self.path, self.temp = dest, True
+            self.path, self.temp = home() / "clones" / (slug(self.entry["id"]) + f"-{os.getpid()}"), True
+            try:
+                p = run(["git", "clone", "--depth", "1", "--quiet", self.provider.clone_url(self.entry["repo"].id), str(self.path)],
+                        timeout=600)
+                failed = (p.stderr or "").strip()[-200:] or f"exit code {p.returncode}" if p.returncode else ""
+            except EverkeepError as e:
+                failed = str(e)
+            if failed:
+                self.__exit__()  # git removes a failed clone itself, but not when it was ended
+                self.path, self.temp, self.why = None, False, "the clone failed: " + failed
         return self
 
     def __exit__(self, *exc):
@@ -76,22 +82,31 @@ def _osv(path: Path) -> dict:
     return {"tool": "osv-scanner", "status": "ok", "findings": len(ids), "detail": ", ".join(ids[:10])}
 
 
-def _npm_audit(path: Path) -> dict:
-    p = run(["npm", "audit", "--json"], cwd=path, timeout=600)
+def _npm_counts(path: Path, *more: str) -> tuple[dict, str]:
+    """npm audit's numbers by severity, or why there are none. npm reports its own failure (no registry, no lockfile) as JSON too."""
     try:
-        meta = (json.loads(p.stdout or "{}").get("metadata") or {}).get("vulnerabilities") or {}
+        p = run(["npm", "audit", *more, "--json"], cwd=path, timeout=600)
+        answer = json.loads(p.stdout or "{}")
+    except EverkeepError as e:
+        return {}, str(e)
     except ValueError:
-        return {"tool": "npm audit", "status": "error", "detail": (p.stderr or "")[-300:]}
-    n = sum(v for k, v in meta.items() if k != "total" and isinstance(v, int))
-    shipped = None
+        answer = {}
+    if "metadata" not in answer:
+        why = answer.get("message") or (answer.get("error") or {}).get("summary") or (p.stderr or "").strip()
+        return {}, why[-300:] or "no answer"
+    counts = answer["metadata"].get("vulnerabilities") or {}
+    return {k: v for k, v in counts.items() if k != "total" and isinstance(v, int)}, ""
+
+
+def _npm_audit(path: Path) -> dict:
+    counts, why = _npm_counts(path)
+    if why:
+        return {"tool": "npm audit", "status": "error", "detail": why}
+    n, shipped = sum(counts.values()), None
     if n:  # the same audit without dev dependencies: what users of the package actually install
-        q = run(["npm", "audit", "--omit=dev", "--json"], cwd=path, timeout=600)
-        try:
-            m = (json.loads(q.stdout or "{}").get("metadata") or {}).get("vulnerabilities") or {}
-            shipped = sum(v for k, v in m.items() if k != "total" and isinstance(v, int))
-        except ValueError:
-            pass
-    detail = ", ".join(f"{v} {k}" for k, v in meta.items() if v and k != "total")
+        live, why = _npm_counts(path, "--omit=dev")
+        shipped = None if why else sum(live.values())
+    detail = ", ".join(f"{v} {k}" for k, v in counts.items() if v)
     if shipped is not None:
         detail += f"; {shipped} in shipped dependencies, {n - shipped} dev-only"
     return {"tool": "npm audit", "status": "ok", "findings": n, "shipped": shipped, "detail": detail}
@@ -133,11 +148,15 @@ def vulns(entry: dict, store, throwaway: bool = False) -> dict:
             out["not_checked"].append(f"{kind} alerts: {e}")
     with Clone(entry, p, throwaway) as c:
         if c.path is None:
-            out["not_checked"].append("neutral scanners: no local clone (config clones or clone_roots), and --clone not given")
+            out["not_checked"].append(f"neutral scanners: {c.why}")
             return out
         if not c.temp:
-            here = run(["git", "-C", str(c.path), "rev-parse", "HEAD"], timeout=30).stdout.strip()
-            there = run(["git", "-C", str(c.path), "ls-remote", "origin", "HEAD"], timeout=60).stdout.split()[:1]
+            try:
+                here = run(["git", "-C", str(c.path), "rev-parse", "HEAD"], timeout=30).stdout.strip()
+                there = run(["git", "-C", str(c.path), "ls-remote", "origin", "HEAD"], timeout=60).stdout.split()[:1]
+            except EverkeepError as e:
+                here, there = "", []
+                out["not_checked"].append(f"whether the local clone is current: {e}")
             if there and here and there[0] != here:
                 out["clone_head"], out["origin_head"] = here, there[0]
                 out["not_checked"].append("the local clone differs from origin's default branch, so scanner findings "
@@ -151,7 +170,10 @@ def vulns(entry: dict, store, throwaway: bool = False) -> dict:
             if not which(tool):
                 out["not_checked"].append(f"{tool} not installed: {INSTALL[tool]}")
                 continue
-            out["scanners"].append(fn(c.path))
+            try:
+                out["scanners"].append(fn(c.path))
+            except EverkeepError as e:
+                out["scanners"].append({"tool": tool, "status": "error", "detail": str(e)})
     return out
 
 
@@ -272,13 +294,11 @@ def vault_registry(cfg: dict) -> dict | None:
     script = everlast_script(cfg)
     if not script:
         return None
-    p = run(["python", str(script), "vault", "where"], timeout=60)
-    m = re.search(r"^registry:\s*(.+?)\s*$", p.stdout or "", re.M)
-    if not m:
-        return None
     try:
-        return json.loads(Path(m.group(1)).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        p = run(["python", str(script), "vault", "where"], timeout=60)
+        m = re.search(r"^registry:\s*(.+?)\s*$", p.stdout or "", re.M)
+        return json.loads(Path(m.group(1)).read_text(encoding="utf-8")) if m else None
+    except (EverkeepError, OSError, ValueError):
         return None
 
 
