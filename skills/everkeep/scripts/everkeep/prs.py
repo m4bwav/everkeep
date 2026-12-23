@@ -162,4 +162,5 @@ def show(facts: dict, diff: str, body: str) -> str:
 
 def title_cell(title: str) -> str:
     text, left_out = split_hidden(title or "")
-    return text.replace("`", "'").replace("\n", " ")[:90] + (f" [left out: {left_out}]" if left_out else "")
+    text = text.replace("`", "'").replace("\n", " ")
+    return (text if len(text) <= 90 else text[:87] + "...") + (f" [left out: {left_out}]" if left_out else "")

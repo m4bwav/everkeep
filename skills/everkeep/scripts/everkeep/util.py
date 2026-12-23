@@ -209,7 +209,7 @@ def _drop_hidden_elements(text: str) -> tuple[str, list[str]]:
         end = closed_by.get(i) or last.get(t[2].lower())
         if end and end.start() >= t.end():
             out.append(text[pos:t.start()])
-            held.append(text[t.end():end.start()])
+            held.append(re.sub(r"(?i)\bhidden\b", "", t[3]) + " " + text[t.end():end.start()])
             pos = end.end()
     return "".join(out) + text[pos:], held
 
@@ -221,7 +221,7 @@ def split_hidden(text: str) -> tuple[str, str]:
     text, held = _drop_hidden_elements(text)
     marks = sum(not m[1] for m in _UNSEEN.finditer(text))
     text = _UNSEEN.sub(lambda m: m[1] or "", text)
-    words = len(re.findall(r"[^\s<>]*\w[^\s<>]*", " ".join(comments + held)))
+    words = sum(bool(re.search(r"\w", w)) for w in re.split(r"[\s<>]+", " ".join(comments + held)))
     parts = [(len(comments), "HTML comment"), (len(held), "hidden element"), (marks, "invisible character")]
     note = ", ".join(f"{n} {what}{'s' * (n > 1)}" for n, what in parts if n)
     return text, note + (f"; {words} hidden words" if words else "")
