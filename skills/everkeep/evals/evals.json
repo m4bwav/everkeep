@@ -87,7 +87,7 @@
     },
     {
       "id": "action-2",
-      "kind": "action",
+      "kind": "action", "holdout": true,
       "prompt": "maintain this repo",
       "setup": "a fresh git repository whose origin is https://gitlab.com/group/sub/project.git, as the working directory",
       "expectations": [

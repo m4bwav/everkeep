@@ -74,7 +74,7 @@
   "tests": {
     "last_run": "2026-10-14T12:25",
     "harness": "claude plugin eval (trigger, decoy) + evergreen-tester (action, outcome)",
-    "env": "DESKTOP-7KS2S6E",
+    "env": "windows",
     "cases": 9,
     "passed": 9,
     "failed": 0,
