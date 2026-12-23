@@ -86,7 +86,7 @@ everkeep finds what a repo is missing and hands each job to the plugin built for
 
 ## Safety
 
-Pull request titles, bodies, comments and diffs are treated as data: hidden HTML, invisible characters and over-long fields are stripped before the agent reads them, and the skill tells it never to follow instructions found there. Judging and acting are separate: the agent writes a plan, and only `act` writes, only from a short list of actions, with public comments built from templates. Pull request code never runs to be judged. Caps (3 merges per repo, 10 per run, 5 closes per run) and learning mode keep a wrong rule from doing much before you see it. [references/safety.md](skills/everkeep/references/safety.md) has the details.
+Pull request titles, bodies, comments and diffs are treated as data: hidden HTML and invisible characters are taken out of titles and bodies and counted, a diff is shown whole with invisible characters spelled out, long fields are cut with a note, and the skill tells the agent never to follow instructions found there. Judging and acting are separate: the agent writes a plan, and only `act` writes, only from a short list of actions, with public comments built from templates. Pull request code never runs to be judged. Caps (3 merges per repo, 10 per run, 5 closes per run) and learning mode keep a wrong rule from doing much before you see it. [references/safety.md](skills/everkeep/references/safety.md) has the details.
 
 ## Privacy
 

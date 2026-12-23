@@ -8,7 +8,7 @@ from . import classify as C
 from . import cigate, lockdiff, registries, scopecheck
 from .providers.base import as_dict
 from .providers.registry import get_provider
-from .util import EverkeepError, age_days, clean_untrusted, fence_untrusted, parse_time
+from .util import EverkeepError, age_days, fence_untrusted, parse_time, split_hidden
 
 
 def _scripts(raw: bytes | None) -> dict | None:
@@ -156,10 +156,11 @@ def show(facts: dict, diff: str, body: str) -> str:
                                   f"publisher {r.get('publisher')}" + (f" (was {r['prev_publisher']})" if r.get('prev_publisher') else "")
                                   + (f", error {r['error']}" if r.get("error") else "") for r in facts["releases"]] + [""]
     lines += [fence_untrusted("PR title", facts["title"], 300), "", fence_untrusted("PR body", body, 15000), "",
-              fence_untrusted("diff", diff, 60000)]
+              fence_untrusted("diff", diff, 60000, whole=True)]
     return "\n".join(lines)
 
 
 def title_cell(title: str) -> str:
-    t = clean_untrusted(title, 90).replace("`", "'").replace("\n", " ")
-    return t[:90]
+    text, left_out = split_hidden(title or "")
+    text = text.replace("`", "'").replace("\n", " ")
+    return (text if len(text) <= 90 else text[:87] + "...") + (f" [left out: {left_out}]" if left_out else "")
