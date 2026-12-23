@@ -156,7 +156,7 @@ def show(facts: dict, diff: str, body: str) -> str:
                                   f"publisher {r.get('publisher')}" + (f" (was {r['prev_publisher']})" if r.get('prev_publisher') else "")
                                   + (f", error {r['error']}" if r.get("error") else "") for r in facts["releases"]] + [""]
     lines += [fence_untrusted("PR title", facts["title"], 300), "", fence_untrusted("PR body", body, 15000), "",
-              fence_untrusted("diff", diff, 60000)]
+              fence_untrusted("diff", diff, 60000, whole=True)]
     return "\n".join(lines)
 
 
