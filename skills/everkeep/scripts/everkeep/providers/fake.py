@@ -163,6 +163,12 @@ class FakeProvider(Provider):
             raise Unsupported(f"fake: no delivery facts for {repo}")
         return {"default_branch": branch, **d}
 
+    def issues(self, repo):
+        d = self._r(repo).get("issues")
+        if d is None:
+            raise Unsupported(f"fake: no issue facts for {repo}")
+        return d
+
     # writes
     def upsert_marked_comment(self, repo, number, marker, body, apply):
         p = self._pr(repo, number)

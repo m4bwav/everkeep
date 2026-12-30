@@ -4,6 +4,7 @@ A dry run's digest has the same sections in the conditional ("Would merge")."""
 from __future__ import annotations
 
 from .delivery import line as delivery_line
+from .issues import note as issue_note
 from .prs import title_cell
 from .runs import summary
 from .util import atomic_write, collapse_reasons, read_json
@@ -37,7 +38,7 @@ def build(run: dict, store, reviewer: str | None = None) -> str:
     refused, kb_lines, vuln_lines, deadlines, failed = [], [], [], {}, []
     not_checked: dict[str, list[str]] = {}  # message -> repos, so 60 repos missing one tool make one line
     gaps_by: dict[str, list[str]] = {}
-    deliv_lines, red = [], []
+    deliv_lines, red, issue_lines = [], [], []
 
     def nc(repo: str, items) -> None:
         for x in items:
@@ -66,6 +67,16 @@ def build(run: dict, store, reviewer: str | None = None) -> str:
                 if res.get("apply") and not res.get("learn") and not all(a.get("ok") for a in res.get("actions", [])):
                     line += " (an action failed: " + "; ".join(a.get("error", "") for a in res["actions"] if not a.get("ok")) + ")"
             buckets[sec].append(line)
+        i = d.get("issues") or {}
+        if i.get("error"):
+            nc(facts["repo"], [f"issues: {i['error']}"])
+        name = facts["repo"].split(":", 1)[-1]
+        for x in i.get("rows", [])[:8]:
+            extra = issue_note(x)
+            issue_lines.append(f"- [{name}#{x['number']}]({x['url']}) {title_cell(x['title'])}: {x['state']}, {x['days']} d"
+                               + (f" ({extra})" if extra else ""))
+        if len(i.get("rows", [])) > 8:
+            issue_lines.append(f"- {name}: {len(i['rows']) - 8} more, `keep.py issues --repo {name}`")
         v = d.get("vulns")
         if v:
             nc(facts["repo"], v.get("not_checked", []))
@@ -124,6 +135,8 @@ def build(run: dict, store, reviewer: str | None = None) -> str:
             out += ["", f"On the review list: https://github.com/pulls?q=is%3Aopen+is%3Apr+assignee%3A{reviewer}+archived%3Afalse"]
     if refused:
         out += ["", "### Refused at the moment of acting", ""] + refused
+    if issue_lines:
+        out += ["", "### Issues waiting for the maintainer's answer (longest wait first per repo)", ""] + issue_lines
     if vuln_lines:
         out += ["", "### Vulnerabilities", ""] + vuln_lines
     if gaps_by:
