@@ -7,9 +7,9 @@ from __future__ import annotations
 import datetime as dt
 
 from .prs import title_cell
-from .providers.base import Unsupported
+from .providers.base import AuthMissing, RateLimited
 from .providers.registry import get_provider
-from .util import md_table, now, parse_time
+from .util import EverkeepError, md_table, now, parse_time
 
 WINDOW_DAYS = 365  # issues opened within this many days make the first-answer number
 MIN_FOR_MEDIAN = 5
@@ -96,8 +96,10 @@ def audit(entry: dict, store) -> dict:
     p = get_provider(repo.id, store.config())
     try:
         return {"repo": entry["id"], **compute(p.issues(repo.id), p.whoami(), now())}
-    except Unsupported as e:
-        return {"repo": entry["id"], "error": str(e)}
+    except (RateLimited, AuthMissing):
+        raise
+    except EverkeepError as e:  # one repository that does not answer never costs the list of the others
+        return {"repo": entry["id"], "error": str(e)[:300]}
 
 
 def _span(days: float) -> str:
@@ -138,3 +140,13 @@ def render(d: dict, limit: int = 20) -> str:
         if len(rows) > limit:
             md += f"\n\n{len(rows) - limit} more; `--json` has them all."
     return md
+
+
+def render_all(results: list[dict]) -> str:
+    """Repositories where somebody waits, longest wait first; the quiet ones share a line."""
+    if len(results) == 1:
+        return render(results[0])
+    loud = sorted((d for d in results if d.get("rows")), key=lambda d: d["rows"][0]["since"])
+    failed = [d for d in results if d.get("error")]
+    quiet = len(results) - len(loud) - len(failed)
+    return "\n\n".join([render(d) for d in loud + failed] + [f"Nothing waits for you in {quiet} of {len(results)} repositories."])

@@ -175,7 +175,9 @@ def cmd_deps(args, store):
 
 
 def cmd_issues(args, store):
-    _per_repo(args, store, lambda e: I.audit(e, store), I.render)
+    entries = S.resolve(args, store)
+    results = [I.audit(e, store) for e in entries]
+    _out(args, results, _scope_md(entries) + "\n\n" + I.render_all(results))
 
 
 def cmd_kb(args, store):

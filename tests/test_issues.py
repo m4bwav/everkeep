@@ -6,9 +6,9 @@ import unittest
 from unittest import mock
 
 from everkeep import issues as I
-from everkeep.providers.base import RepoId
+from everkeep.providers.base import RateLimited, RepoId
 from everkeep.providers.github import GitHubProvider
-from everkeep.util import parse_time
+from everkeep.util import EverkeepError, parse_time
 
 TODAY = parse_time("2026-11-30T00:00:00Z")
 
@@ -89,6 +89,26 @@ class Compute(unittest.TestCase):
         self.assertEqual(I.note(d["rows"][0]), "merged #8 names it: done?; open PR #9")
         self.assertEqual(I.note({"prs": [], "cut": True}), "long thread, only its last comments were read")
         self.assertIn("| https://x/1 | no answer | 28 |", I.render({"repo": "github:o/r", **d}))
+
+    def test_many_repositories_longest_wait_first(self):
+        def repo(name, *open_):
+            return {"repo": name, **I.compute(raw(open_), "owner", TODAY)}
+        md = I.render_all([repo("b", issue(3, 20)), repo("quiet"), repo("a", issue(1, 2)), {"repo": "gone", "error": "HTTP 502"}])
+        self.assertLess(md.index("## a"), md.index("## b"))
+        self.assertIn("## gone\n\nnot checked: HTTP 502", md)
+        self.assertIn("Nothing waits for you in 1 of 4 repositories.", md)
+        self.assertNotIn("quiet", md)
+        self.assertIn("## quiet", I.render_all([repo("quiet")]))
+
+    def test_one_repository_without_an_answer_is_named(self):
+        entry = {"id": "github:o/r", "repo": mock.Mock()}
+        for error, raised in ((EverkeepError("HTTP 502"), None), (RateLimited("slow down"), RateLimited)):
+            p = mock.Mock(**{"issues.side_effect": error})
+            with mock.patch.object(I, "get_provider", return_value=p):
+                if raised:
+                    self.assertRaises(raised, I.audit, entry, mock.Mock())
+                else:
+                    self.assertEqual(I.audit(entry, mock.Mock()), {"repo": "github:o/r", "error": "HTTP 502"})
 
     def test_only_the_last_year_counts(self):
         old = issue(1, 2) | {"created": "2025-10-01T00:00:00Z"}
