@@ -87,7 +87,7 @@ class Compute(unittest.TestCase):
         self.assertEqual([(r["number"], r["days"]) for r in d["rows"]], [(1, 28), (3, 10)])
         self.assertEqual((d["theirs"], d["own"], d["bots"], d["asked"], d["answered"], d["median_days"]), (1, 1, 1, 3, 1, None))
         line = I.line(d)
-        for text in ("40 open, 2 waiting for you (longest 28 d), from the 5 oldest", "1 of 3 that others opened in a year",
+        for text in ("40 open, 2 waiting for you (longest 28 d), from the 5 oldest", "1 of 3 from others in a year",
                      "3 opened, 1 closed"):
             self.assertIn(text, line)
         self.assertEqual(I.note(d["rows"][0]), "merged #8 names it: done?; open PR #9")
@@ -119,7 +119,13 @@ class Compute(unittest.TestCase):
         self.assertIsNone(I.compute(raw([], asked[:4]), "owner", TODAY)["median_days"])
         d = I.compute(raw([], asked), "owner", TODAY)
         self.assertEqual(d["median_days"], 3)
-        self.assertIn("5 of 5 that others opened in a year were answered, half within 3 d", I.line(d))
+        self.assertIn("5 of 5 from others in a year were answered, half within 3 d", I.line(d))
+
+    def test_a_busy_repository_says_how_far_it_looked(self):
+        busy = [issue(n, 20, comments=[says(21, "owner", "maintainer")]) for n in range(100)]
+        self.assertIn("100 of 100 from others in the newest 100 issues were answered", I.line(I.compute(raw([], busy), "owner", TODAY)))
+        busy[-1]["created"] = "2025-01-01T00:00:00Z"
+        self.assertIn("99 of 99 from others in a year", I.line(I.compute(raw([], busy), "owner", TODAY)))
 
     def test_only_the_last_year_counts(self):
         old = issue(1, 2) | {"created": "2025-10-01T00:00:00Z"}

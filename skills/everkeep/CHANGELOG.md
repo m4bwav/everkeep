@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-1 · 2026-12-30 · `issues`: the open issues that wait for the maintainer's answer (0.10.0)
+- because: R-20261230-1; R-20261204-1 and R-20261204-4 had put this off until other people open issues, and since 2026-12-06 they do
+- files: scripts/everkeep/issues.py (new), providers/base.py, github.py, fake.py (issues), cli.py, runs.py, report.py, state.py (default duties), references/issues.md (new), SKILL.md (Step 3, description), README.md, evals/evals.json (trigger-5), tests/test_issues.py (new), tests/test_seam.py
+- `keep.py issues` lists, longest wait first, the open issues where the next word is the maintainer's: nobody with write access except the reporter has answered, or the reporter spoke after the last answer. Merged and open pull requests that name an issue stand beside it. One line per repository gives the share of other people's issues that were answered and the days until half were, with those still waiting counted. It is a duty of a run (on by default) and a section of the digest. Read only: the agent drafts, the user answers.
+
 ### C-20261223-1 · 2026-12-23 · A command without an answer is named, and never stops the run (0.9.1)
 - because: `subprocess.run(timeout=)` ends only the first process, so on Windows an `npm audit` at its limit was waited for all the same. No caller caught the error either: one slow command ended a run over every repository. npm reports its own failure as JSON, and with the registry down a project with three critical findings read "ok, 0 findings". .NET does the same for a solution it cannot restore and for a project with `packages.config`.
 - files: scripts/everkeep/run_limited.py (new, a copy from pythonwright 0.2.0), scripts/everkeep/util.py (run), duties.py (Clone, npm audit, dotnet, vulns, vault_registry), gaps.py (deep checks), report.py, providers/github.py (wiki_exists), references/deps.md, tests/test_limits.py (new)

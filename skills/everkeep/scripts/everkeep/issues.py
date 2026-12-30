@@ -13,6 +13,7 @@ from .util import EverkeepError, md_table, now, parse_time
 
 WINDOW_DAYS = 365  # issues opened within this many days make the first-answer number
 MIN_FOR_MEDIAN = 5
+LISTED = 100  # what a provider returns at most, open and recent
 WAITING = ("no answer", "reply waits")
 
 
@@ -86,6 +87,9 @@ def compute(raw: dict, me: str, today: dt.datetime) -> dict:
               and _days(parse_time(i["created"]), today) <= WINDOW_DAYS]
     waits = [w for w in (first_answer(i, today) for i in others) if w]
     out["asked"], out["answered"] = len(waits), sum(1 for _, ok in waits if ok)
+    # A busy repository opens more in a year than were fetched: then the number stands for the newest ones only.
+    full = len(raw["recent"]) >= LISTED and _days(parse_time(raw["recent"][-1]["created"]), today) <= WINDOW_DAYS
+    out["asked_of"] = f"the newest {len(raw['recent'])} issues" if full else "a year"
     out["median_days"] = median_wait(waits) if len(waits) >= MIN_FOR_MEDIAN else None
     out["opened_90"], out["closed_90"] = raw.get("opened_90"), raw.get("closed_90")
     return out
@@ -116,7 +120,7 @@ def line(d: dict) -> str:
     parts += [f"{d[k]} {text}" for k, text in (("theirs", "waiting for the reporter"), ("own", "your own"),
                                                ("bots", "from bots")) if d[k]]
     if d["asked"]:
-        parts.append(f"{d['answered']} of {d['asked']} that others opened in a year were answered"
+        parts.append(f"{d['answered']} of {d['asked']} from others in {d['asked_of']} were answered"
                      + (f", half within {_span(d['median_days'])}" if d["median_days"] is not None else ""))
     if d.get("opened_90") is not None and (d["opened_90"] or d["closed_90"]):
         parts.append(f"last 90 days: {d['opened_90']} opened, {d['closed_90']} closed")
