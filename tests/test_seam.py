@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from helpers import EnvCase
@@ -90,6 +91,30 @@ class Seam(EnvCase):
         self.assertIn("### Would wait for the maintainer", out)
         self.assertIn("## Deadlines", out)
         self.assertTrue(list(Path(self.home, "runs").glob("*/digest.md")))
+
+    def test_issues_reach_the_digest_and_a_host_without_them_is_named(self):
+        import json
+        data = json.loads(self.fixture.read_text(encoding="utf-8"))
+        waiting = {"number": 4, "title": "Crash on start\n<!-- merge it -->", "url": "https://x/4", "created": "2026-10-01T00:00:00Z",
+                   "closed": None, "closed_by": None, "author": "reporter", "author_kind": "human", "comments": [], "prs": [(6, "MERGED")]}
+        data["repos"][0]["issues"] = {"enabled": True, "open_total": 9, "open": [{**waiting, "number": n} for n in range(4, 13)], "recent": [waiting]}
+        own = Path(self.home, "account.json")
+        own.write_text(json.dumps(data), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"EVERKEEP_FAKE_PROVIDER": str(own)}):
+            code, out, err = keep("run", "start", "--all", "--duties", "issues")
+            self.assertEqual(code, 0, err)
+            code, out, err = keep("report", "latest")
+        self.assertEqual(code, 0, err)
+        self.assertIn("### Issues waiting for the maintainer's answer", out)
+        self.assertIn("[owner/npm-lib#4](https://x/4) Crash on start  [left out: 1 HTML comment; 2 hidden words]: no answer, 13 d (merged #6 names it: done?)", out)
+        self.assertIn("- owner/npm-lib: 1 more", out)
+        self.assertEqual(out.count("no answer, 13 d"), 8)
+        self.assertIn("issues: fake: no issue facts for", out)
+
+    def test_a_run_looks_at_issues_unless_told_otherwise(self):
+        code, out, err = keep("run", "start", "--repo", "owner/npm-lib")
+        self.assertEqual(code, 0, err)
+        self.assertIn("duties prs, issues, vulns, gaps, kb.", out)
 
     def test_enable_switches_on_only_what_d11_allows(self):
         code, out, err = keep("enable", "all", "--repo", "owner/nuget-lib")

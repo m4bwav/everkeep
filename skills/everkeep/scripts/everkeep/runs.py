@@ -8,13 +8,14 @@ import os
 
 from . import duties as D
 from . import gaps as G
+from . import issues as I
 from . import prs as P
 from . import scope as S
 from .providers.base import ProviderNotSupported, RateLimited
 from .providers.registry import get_provider, parse_repo_arg
 from .util import EverkeepError, iso, now
 
-ALL_DUTIES = ("prs", "vulns", "deps", "gaps", "kb", "research")
+ALL_DUTIES = ("prs", "issues", "vulns", "deps", "gaps", "kb", "research")
 
 
 def process(run: dict, store, max_repos: int | None = None, deep: bool = False, throwaway: bool = False,
@@ -46,6 +47,8 @@ def process(run: dict, store, max_repos: int | None = None, deep: bool = False, 
                 if duty == "prs":
                     facts["duties"]["prs"] = P.gather_repo(entry, cfg)
                     unexpected += [u for f in facts["duties"]["prs"] for u in f.get("unexpected", [])]
+                elif duty == "issues":
+                    facts["duties"]["issues"] = I.audit(entry, store)
                 elif duty == "vulns":
                     facts["duties"]["vulns"] = D.vulns(entry, store, throwaway)
                 elif duty == "deps":

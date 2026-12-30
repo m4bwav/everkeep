@@ -20,6 +20,20 @@ PR_FIELDS = "number,title,author,isDraft,headRefOid,headRefName,baseRefName,base
 
 _ESC = chr(27)
 _ESCAPES = re.compile(_ESC + r"\[[0-9;?]*[ -/]*[@-~]|" + _ESC + r"\][^" + chr(7) + "]*" + chr(7) + "?|" + _ESC + ".")
+# Pages of 25: GitHub refuses 100 issues with their comments and references at once ("Resource limits exceeded").
+_ISSUES = """query($owner:String!,$name:String!,$opened:String!,$closed:String!,$from:String,
+ $o:Boolean!,$r:Boolean!,$n:Boolean!){
+repository(owner:$owner,name:$name){hasIssuesEnabled
+ open:issues(first:25,after:$from,states:OPEN,orderBy:{field:CREATED_AT,direction:ASC})@include(if:$o){totalCount ...P nodes{...I comments(last:50){totalCount nodes{...C}}}}
+ recent:issues(first:25,after:$from,orderBy:{field:CREATED_AT,direction:DESC})@include(if:$r){...P nodes{...I comments(first:30){nodes{...C}}}}}
+opened:search(type:ISSUE,query:$opened)@include(if:$n){issueCount} closed:search(type:ISSUE,query:$closed)@include(if:$n){issueCount}}
+fragment P on IssueConnection{pageInfo{hasNextPage endCursor}}
+fragment C on IssueComment{createdAt authorAssociation author{login __typename}}
+fragment I on Issue{number title url createdAt closedAt author{login __typename}
+ timelineItems(last:30,itemTypes:[CROSS_REFERENCED_EVENT,CLOSED_EVENT]){nodes{... on ClosedEvent{actor{login __typename}}
+ ... on CrossReferencedEvent{source{... on PullRequest{number state repository{nameWithOwner}}}}}}}"""
+_ISSUE_PAGES = 4
+_BOT_NAME = re.compile(r"(?:\[bot\]|[-_](?:bot|robot))$", re.I)  # machine accounts that GitHub calls a User
 
 
 class NotFound(EverkeepError):
@@ -446,6 +460,52 @@ class GitHubProvider(Provider):
         return {"default_branch": branch, "merged_prs": prs, "runs": runs, "releases": rels,
                 "unreleased_commits": int(ahead) if ahead is not None else None, "branches": branches,
                 "open_pr_heads": heads}
+
+    def issues(self, repo):
+        me, since = self.whoami(), (now() - dt.timedelta(days=90)).date().isoformat()
+        owner, name = repo.path.split("/", 1)
+        base = f"repo:{repo.path} is:issue -author:{me} "
+        var = {"owner": owner, "name": name, "opened": f"{base}created:>={since}", "closed": f"{base}closed:>={since}"}
+
+        def ask(start: str | None, *parts: str) -> dict:
+            body = json.dumps({"query": _ISSUES, "variables": {**var, "from": start, **{k: k in parts for k in "orn"}}})
+            return json.loads(self._gh(["api", *self._host_args(), "graphql", "--input", "-"], input_text=body))["data"]
+
+        def person(a: dict | None) -> tuple[str, bool]:
+            login = (a or {}).get("login") or "ghost"
+            return login, (a or {}).get("__typename") == "Bot" or bool(_BOT_NAME.search(login))
+
+        def issue(n: dict) -> dict:
+            login, bot = person(n["author"])
+            closed_by, prs = None, {}
+            for t in n["timelineItems"]["nodes"]:
+                src = t.get("source") or {}
+                if "actor" in t:
+                    who, is_bot = person(t["actor"])
+                    closed_by = "bot" if is_bot else "author" if who == login else "maintainer"
+                elif (src.get("repository") or {}).get("nameWithOwner") == repo.path:
+                    prs[src["number"]] = src["state"]
+            comments = []
+            for c in n["comments"]["nodes"]:
+                who, is_bot = person(c["author"])
+                kind = "bot" if is_bot else "maintainer" if c["authorAssociation"] in ("OWNER", "MEMBER", "COLLABORATOR") else "other"
+                comments.append({"at": c["createdAt"], "author": who, "kind": kind})
+            return {"number": n["number"], "title": n["title"], "url": n["url"], "created": n["createdAt"],
+                    "closed": n["closedAt"], "closed_by": closed_by if n["closedAt"] else None, "author": login,
+                    "author_kind": "bot" if bot else "human", "comments": comments,
+                    "cut": n["comments"].get("totalCount", 0) > len(comments), "prs": sorted(prs.items())}
+
+        d = ask(None, "o", "r", "n")
+        r, got = d["repository"], {}
+        for part in ("open", "recent"):
+            page = r[part]
+            got[part] = list(page["nodes"])
+            while page["pageInfo"]["hasNextPage"] and len(got[part]) < 25 * _ISSUE_PAGES:
+                page = ask(page["pageInfo"]["endCursor"], part[0])["repository"][part]
+                got[part] += page["nodes"]
+        return {"enabled": r["hasIssuesEnabled"], "open_total": r["open"]["totalCount"],
+                "open": [issue(n) for n in got["open"]], "recent": [issue(n) for n in got["recent"]],
+                "opened_90": d["opened"]["issueCount"], "closed_90": d["closed"]["issueCount"]}
 
     def upsert_marked_comment(self, repo, number, marker, body, apply):
         me = self.whoami()

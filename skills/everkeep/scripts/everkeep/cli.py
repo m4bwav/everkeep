@@ -13,6 +13,7 @@ from . import act as A
 from . import duties as D
 from . import delivery as DLV
 from . import gaps as G
+from . import issues as I
 from . import prs as P
 from . import report as REP
 from . import runs as RUNS
@@ -173,6 +174,12 @@ def cmd_deps(args, store):
     _per_repo(args, store, lambda e: D.deps(e, store), render)
 
 
+def cmd_issues(args, store):
+    entries = S.resolve(args, store)
+    results = [I.audit(e, store) for e in entries]
+    _out(args, results, _scope_md(entries) + "\n\n" + I.render_all(results))
+
+
 def cmd_kb(args, store):
     reg = D.vault_registry(store.config())
     _per_repo(args, store, lambda e: D.kb(e, store, reg),
@@ -242,7 +249,7 @@ def cmd_run(args, store):
         duties = args.duties.split(",") if args.duties else None
         if duties is None and args.select:
             duties = (store.selections().get(args.select) or {}).get("duties")
-        duties = duties or list(store.config().get("duties") or ["prs", "vulns", "gaps", "kb"])
+        duties = duties or list(store.config().get("duties") or ["prs", "issues", "vulns", "gaps", "kb"])
         bad = [d for d in duties if d not in RUNS.ALL_DUTIES]
         if bad:
             raise EverkeepError(f"unknown duties {bad}; known: {', '.join(RUNS.ALL_DUTIES)}")
@@ -321,6 +328,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--deep", action="store_true", help="also run package-modernize's topics.py and lint-workflows.sh")
     p = add("vulns", cmd_vulns, help="provider alerts plus osv-scanner, npm audit, dotnet on a clone")
     p.add_argument("--clone", action="store_true", help="make a throwaway shallow clone when no local clone is known")
+    add("issues", cmd_issues, help="open issues waiting for your answer, longest wait first (read only)")
     add("deps", cmd_deps, help="outdated direct dependencies and toolchains")
     add("kb", cmd_kb, help="repos without an ai-docs knowledge base or vault registration")
     p = add("research", cmd_research, help="facts for an ecosystem note (ecosyste.ms, HN Algolia)")

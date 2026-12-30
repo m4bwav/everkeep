@@ -31,9 +31,10 @@ python skills/everkeep/scripts/keep.py prs --plan plan.json            # this re
 python skills/everkeep/scripts/keep.py prs show owner/name#12
 python skills/everkeep/scripts/keep.py act plan.json                   # dry run
 python skills/everkeep/scripts/keep.py act plan.json --apply --learn   # comments only
+python skills/everkeep/scripts/keep.py issues --all                    # who waits for an answer
 python skills/everkeep/scripts/keep.py gaps --repo owner/name
 python skills/everkeep/scripts/keep.py vulns --select nuget --clone
-python skills/everkeep/scripts/keep.py run start --all --duties prs,vulns,gaps,kb
+python skills/everkeep/scripts/keep.py run start --all --duties prs,issues,vulns,gaps,kb
 python skills/everkeep/scripts/keep.py run resume <run-id>
 python skills/everkeep/scripts/keep.py report latest
 ```
@@ -44,6 +45,7 @@ python skills/everkeep/scripts/keep.py report latest
 | `scope resolve`, `scope save NAME`, `scope list` | resolve a scope to a list of repos, store a selection |
 | `inventory` | every repo in scope with its risk tier, ecosystems, packages, local clone and knowledge base |
 | `prs`, `prs show REPO#N` | open pull requests with facts and a class; one PR with its text fenced as untrusted |
+| `issues` | open issues where it is your turn, longest wait first, and how long people wait for a first answer; read only |
 | `act PLAN.json` | carry out the agent's verdicts, refusing anything the rules do not allow now |
 | `vulns` | host alerts plus osv-scanner, npm audit and `dotnet package list --vulnerable` on a clone |
 | `deps` | outdated direct dependencies and toolchains, with publish dates |

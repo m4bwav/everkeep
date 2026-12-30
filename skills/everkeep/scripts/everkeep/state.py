@@ -34,7 +34,7 @@ DEFAULTS: dict = {
     "small_pr_lines": 200,
     "compromised": [],  # ["package@version", ...] that stop a run from widening
     "private_runner": {"doctor": None},
-    "duties": ["prs", "vulns", "gaps", "kb"],
+    "duties": ["prs", "issues", "vulns", "gaps", "kb"],
     "everlast": None,  # path to everlast.py
     "kb_sync": "pr",  # everlast --sync for a new knowledge base in mode repo
     "kb_private": "repo",  # "excluded" keeps private repos' knowledge bases out of the repo
