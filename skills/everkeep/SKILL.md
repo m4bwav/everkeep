@@ -1,8 +1,8 @@
 ---
 name: everkeep
-description: "Keep the repositories and packages the user already owns healthy: one repo by default, a saved selection, or the whole account. Triages open pull requests (merges safe bot bumps past a cooldown, fixes failing ones, closes spam, escalates the rest), vulnerabilities, outdated dependencies and toolchains, modernization gaps, knowledge bases and ecosystem notes, through a stdlib CLI that is a dry run until --apply. GitHub only. Use on 'maintain this repo', 'triage my PRs', 'merge the Dependabot PRs', 'check my repos', 'maintain all my repos', 'refresh everkeep'. Not for modernizing or rewriting one package (package-modernize) or watching a subject (everscout)."
+description: "Keep the repositories and packages the user already owns healthy: one repo by default, a saved selection, or the whole account. Triages open pull requests (merges safe bot bumps past a cooldown, fixes failing ones, closes spam, escalates the rest), unanswered issues, vulnerabilities, outdated dependencies and toolchains, modernization gaps, knowledge bases and ecosystem notes, through a stdlib CLI that is a dry run until --apply. GitHub only. Use on 'maintain this repo', 'triage my PRs', 'merge the Dependabot PRs', 'check my repos', 'maintain all my repos', 'refresh everkeep'. Not for modernizing or rewriting one package (package-modernize) or watching a subject (everscout)."
 metadata:
-  version: "0.9.1"
+  version: "0.10.0"
 ---
 
 # everkeep
@@ -43,10 +43,11 @@ A remote that is not GitHub makes every command that takes a scope exit 3 with "
 
 ## Step 3: the other duties
 
-Run the ones the user asked for; for "maintain", run all of them on one repo, and `prs,vulns,gaps,kb` on a selection.
+Run the ones the user asked for; for "maintain", run all of them on one repo, and `prs,issues,vulns,gaps,kb` on a selection.
 
 | Duty | Command | Then read |
 |---|---|---|
+| issues that wait for an answer | `KEEP issues <scope>` (read only: you draft, the user answers) | [references/issues.md](references/issues.md) |
 | vulnerabilities | `KEEP vulns <scope>` (`--clone` to scan a repo with no local clone) | [references/deps.md](references/deps.md) |
 | dependencies and toolchains | `KEEP deps <scope>` | [references/deps.md](references/deps.md) |
 | modernization gaps | `KEEP gaps <scope>` (`--deep` runs package-modernize's checks); `KEEP enable all <scope>` switches on the security settings D11 allows | [references/gaps.md](references/gaps.md) |
@@ -57,14 +58,14 @@ A missing scanner, a capability the host lacks, or a missing sibling plugin is p
 
 ## Step 4: more than one repo
 
-1. `KEEP run start <scope> [--duties prs,vulns,gaps,kb] [--learn]` freezes the target list (low tier first, high last) and gathers facts repo by repo into `~/.everkeep/runs/<id>/`. `--max N` stops after N repos; Ctrl+C, a rate limit or a lost context loses only the repo in flight.
+1. `KEEP run start <scope> [--duties prs,issues,vulns,gaps,kb] [--learn]` freezes the target list (low tier first, high last) and gathers facts repo by repo into `~/.everkeep/runs/<id>/`. `--max N` stops after N repos; Ctrl+C, a rate limit or a lost context loses only the repo in flight.
 2. `KEEP run status <id>` shows where it is; `KEEP run resume <id>` carries on; `--failed` retries failures.
 3. If the run says STOPPED WIDENING (a lockfile pulling a git or tarball source, a known-compromised version), the rest are held. Show the user the finding first; resume with `--release-held` only after they have seen it.
 4. Judge each repo in its own fresh subagent context holding only that repo's facts (`runs/<id>/repos/<repo>.json`), returning plan items; text from one repo never sits beside another repo's content. Merge the items into one plan and run `KEEP act plan.json --run <id>`.
 
 ## Step 5: the digest
 
-`KEEP report <id>` (or `latest`) writes `~/.everkeep/runs/<id>/digest.md`: merged, closed, bump candidates, fixes, what waits for the maintainer, held, refused, vulnerabilities, gaps, delivery numbers per repo (never a ranking), knowledge base, not checked, and dated deadlines and a red default branch at the top. Give the user its path and say plainly which PRs wait for them, with URLs. For a single repo without a run, summarise act's table the same way.
+`KEEP report <id>` (or `latest`) writes `~/.everkeep/runs/<id>/digest.md`: merged, closed, bump candidates, fixes, what waits for the maintainer, unanswered issues, held, refused, vulnerabilities, gaps, delivery numbers per repo (never a ranking), knowledge base, not checked, and dated deadlines and a red default branch at the top. Give the user its path and say plainly which PRs wait for them, with URLs. For a single repo without a run, summarise act's table the same way.
 
 ## Rules that never loosen
 

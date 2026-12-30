@@ -304,7 +304,8 @@ class Provider:
     def issues(self, repo: RepoId) -> dict:
         """Raw issue facts for issues.compute: enabled, open_total, open (the 100 oldest) and recent (the 100 newest)
         as [{number, title, url, created, closed, closed_by: author, bot or maintainer, author, author_kind,
-        comments: [{at, author, kind: bot, maintainer or other}], prs: [(number, state)]}], and opened_90 and
+        comments: [{at, author, kind: bot, maintainer or other}], prs: [(number, state)], cut: earlier
+        comments were not read}], and opened_90 and
         closed_90, the counts of the last 90 days without this account's own issues. Read only."""
         raise Unsupported(f"{self.name}: issues not supported yet")
 

@@ -87,6 +87,7 @@ class Compute(unittest.TestCase):
                      "3 opened, 1 closed"):
             self.assertIn(text, line)
         self.assertEqual(I.note(d["rows"][0]), "merged #8 names it: done?; open PR #9")
+        self.assertEqual(I.note({"prs": [], "cut": True}), "long thread, only its last comments were read")
         self.assertIn("| https://x/1 | no answer | 28 |", I.render({"repo": "github:o/r", **d}))
 
     def test_only_the_last_year_counts(self):
@@ -132,6 +133,10 @@ class GitHub(unittest.TestCase):
                        "opened": {"issueCount": 5}, "closed": {"issueCount": 4}}])
         self.assertEqual([c["kind"] for c in d["open"][0]["comments"]], ["maintainer", "bot", "other"])
         self.assertEqual(d["open"][0]["prs"], [(7, "MERGED")])
+        self.assertFalse(d["open"][0]["cut"])
+        long = self.part([{**one, "comments": {**one["comments"], "totalCount": 60}}], totalCount=1)
+        self.assertTrue(self.ask([{"repository": {"hasIssuesEnabled": True, "open": long, "recent": self.part([])},
+                                   "opened": {"issueCount": 0}, "closed": {"issueCount": 0}}])["open"][0]["cut"])
         self.assertEqual([i["closed_by"] for i in d["recent"]], [None, "maintainer", "author", "bot", "maintainer"])
         self.assertEqual((d["opened_90"], d["closed_90"]), (5, 4))
         self.assertIn("-author:owner", self.sent[0]["opened"])

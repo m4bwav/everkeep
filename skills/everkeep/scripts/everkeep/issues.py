@@ -79,7 +79,8 @@ def compute(raw: dict, me: str, today: dt.datetime) -> dict:
             out[state] += 1
             continue
         out["rows"].append({"number": i["number"], "title": i["title"], "url": i["url"], "author": i["author"],
-                            "state": state, "since": since, "days": int(_days(since, today)), "prs": i.get("prs", [])})
+                            "state": state, "since": since, "days": int(_days(since, today)), "prs": i.get("prs", []),
+                            "cut": bool(i.get("cut"))})
     out["rows"].sort(key=lambda r: r["since"])
     others = [i for i in raw["recent"] if i["author_kind"] != "bot" and i["author"].lower() != me.lower()
               and _days(parse_time(i["created"]), today) <= WINDOW_DAYS]
@@ -123,7 +124,8 @@ def line(d: dict) -> str:
 def note(row: dict) -> str:
     merged = [f"#{n}" for n, state in row["prs"] if state == "MERGED"]
     working = [f"#{n}" for n, state in row["prs"] if state == "OPEN"]
-    return "; ".join(([f"merged {', '.join(merged)} names it: done?"] if merged else [])
+    return "; ".join((["long thread, only its last comments were read"] if row.get("cut") else [])
+                     + ([f"merged {', '.join(merged)} names it: done?"] if merged else [])
                      + ([f"open PR {', '.join(working)}"] if working else []))
 
 

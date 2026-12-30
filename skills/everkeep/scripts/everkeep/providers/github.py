@@ -24,7 +24,7 @@ _ESCAPES = re.compile(_ESC + r"\[[0-9;?]*[ -/]*[@-~]|" + _ESC + r"\][^" + chr(7)
 _ISSUES = """query($owner:String!,$name:String!,$opened:String!,$closed:String!,$from:String,
  $o:Boolean!,$r:Boolean!,$n:Boolean!){
 repository(owner:$owner,name:$name){hasIssuesEnabled
- open:issues(first:25,after:$from,states:OPEN,orderBy:{field:CREATED_AT,direction:ASC})@include(if:$o){totalCount ...P nodes{...I comments(last:50){nodes{...C}}}}
+ open:issues(first:25,after:$from,states:OPEN,orderBy:{field:CREATED_AT,direction:ASC})@include(if:$o){totalCount ...P nodes{...I comments(last:50){totalCount nodes{...C}}}}
  recent:issues(first:25,after:$from,orderBy:{field:CREATED_AT,direction:DESC})@include(if:$r){...P nodes{...I comments(first:30){nodes{...C}}}}}
 opened:search(type:ISSUE,query:$opened)@include(if:$n){issueCount} closed:search(type:ISSUE,query:$closed)@include(if:$n){issueCount}}
 fragment P on IssueConnection{pageInfo{hasNextPage endCursor}}
@@ -492,7 +492,8 @@ class GitHubProvider(Provider):
                 comments.append({"at": c["createdAt"], "author": who, "kind": kind})
             return {"number": n["number"], "title": n["title"], "url": n["url"], "created": n["createdAt"],
                     "closed": n["closedAt"], "closed_by": closed_by if n["closedAt"] else None, "author": login,
-                    "author_kind": "bot" if bot else "human", "comments": comments, "prs": sorted(prs.items())}
+                    "author_kind": "bot" if bot else "human", "comments": comments,
+                    "cut": n["comments"].get("totalCount", 0) > len(comments), "prs": sorted(prs.items())}
 
         d = ask(None, "o", "r", "n")
         r, got = d["repository"], {}
