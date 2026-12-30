@@ -74,7 +74,7 @@ class FirstAnswer(unittest.TestCase):
         self.assertEqual(I.median_wait([(1, True), (2, True), (3, True), (30, False), (40, False)]), 3)
         self.assertIsNone(I.median_wait([(1, True), (2, True)] + [(30, False)] * 10))
         self.assertEqual(I.median_wait([(0.1, False), (1, True), (2, True)]), 1)  # opened today: says nothing yet
-        self.assertEqual(I.median_wait([(1, False), (1, True)]), 1)  # on the same day the answer comes first
+        self.assertIsNone(I.median_wait([(1, False), (1, False), (1, True), (5, False)]))  # one of four, all on one day
         self.assertIsNone(I.median_wait([]))
 
 
