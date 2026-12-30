@@ -108,7 +108,13 @@ class Seam(EnvCase):
         self.assertIn("### Issues waiting for the maintainer's answer", out)
         self.assertIn("[owner/npm-lib#4](https://x/4) Crash on start  [left out: 1 HTML comment; 2 hidden words]: no answer, 13 d (merged #6 names it: done?)", out)
         self.assertIn("- owner/npm-lib: 1 more", out)
+        self.assertEqual(out.count("no answer, 13 d"), 8)
         self.assertIn("issues: fake: no issue facts for", out)
+
+    def test_a_run_looks_at_issues_unless_told_otherwise(self):
+        code, out, err = keep("run", "start", "--repo", "owner/npm-lib")
+        self.assertEqual(code, 0, err)
+        self.assertIn("duties prs, issues, vulns, gaps, kb.", out)
 
     def test_enable_switches_on_only_what_d11_allows(self):
         code, out, err = keep("enable", "all", "--repo", "owner/nuget-lib")

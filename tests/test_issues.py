@@ -55,6 +55,7 @@ class Turn(unittest.TestCase):
         self.assertEqual(self.state(issue(1, 2, "owner")), ("own", 2))
         self.assertEqual(self.state(issue(1, 2, "owner", [says(4, "reporter"), says(5, "owner", "maintainer")])), ("own", 5))
         self.assertEqual(self.state(issue(1, 2, "owner", [says(4, "reporter")])), ("reply waits", 4))
+        self.assertEqual(self.state(issue(1, 2, "owner", [says(4, "stale", "bot")])), ("own", 2))
 
 
 class FirstAnswer(unittest.TestCase):
@@ -65,12 +66,15 @@ class FirstAnswer(unittest.TestCase):
         self.assertEqual(closed("bot"), (3.0, False))
         self.assertIsNone(closed("author"))
         self.assertEqual(I.first_answer(issue(1, 1), TODAY), (29.0, False))
+        twice = [says(9, "owner", "maintainer"), says(3, "owner", "maintainer")]
+        self.assertEqual(I.first_answer(issue(1, 1, comments=twice, closed=at(10), closed_by="maintainer"), TODAY), (2.0, True))
 
     def test_issues_still_waiting_move_the_median(self):
         self.assertEqual(I.median_wait([(1, True), (2, True), (3, True), (4, True)]), 2)
         self.assertEqual(I.median_wait([(1, True), (2, True), (3, True), (30, False), (40, False)]), 3)
         self.assertIsNone(I.median_wait([(1, True), (2, True)] + [(30, False)] * 10))
         self.assertEqual(I.median_wait([(0.1, False), (1, True), (2, True)]), 1)  # opened today: says nothing yet
+        self.assertEqual(I.median_wait([(1, False), (1, True)]), 1)  # on the same day the answer comes first
         self.assertIsNone(I.median_wait([]))
 
 
@@ -109,6 +113,13 @@ class Compute(unittest.TestCase):
                     self.assertRaises(raised, I.audit, entry, mock.Mock())
                 else:
                     self.assertEqual(I.audit(entry, mock.Mock()), {"repo": "github:o/r", "error": "HTTP 502"})
+
+    def test_a_median_needs_five_issues(self):
+        asked = [issue(n, 1, comments=[says(1 + n, "owner", "maintainer")]) for n in range(1, 6)]
+        self.assertIsNone(I.compute(raw([], asked[:4]), "owner", TODAY)["median_days"])
+        d = I.compute(raw([], asked), "owner", TODAY)
+        self.assertEqual(d["median_days"], 3)
+        self.assertIn("5 of 5 that others opened in a year were answered, half within 3 d", I.line(d))
 
     def test_only_the_last_year_counts(self):
         old = issue(1, 2) | {"created": "2025-10-01T00:00:00Z"}
@@ -167,6 +178,12 @@ class GitHub(unittest.TestCase):
         d = self.ask([first, {"repository": {"open": self.part([gh_issue(2)], totalCount=2)}}])
         self.assertEqual([i["number"] for i in d["open"]], [1, 2])
         self.assertEqual([(v["from"], v["o"], v["r"], v["n"]) for v in self.sent], [(None, True, True, True), ("c1", True, False, False)])
+
+    def test_paging_stops(self):
+        more = {"repository": {"hasIssuesEnabled": True, "open": self.part([gh_issue(1)] * 25, "c", totalCount=900), "recent": self.part([])},
+                "opened": {"issueCount": 0}, "closed": {"issueCount": 0}}
+        d = self.ask([more] * 9)
+        self.assertEqual((len(d["open"]), len(self.sent), d["open_total"]), (100, 4, 900))
 
 
 if __name__ == "__main__":
