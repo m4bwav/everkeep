@@ -35,13 +35,20 @@ def _text(provider, repo, path) -> str:
 
 
 _VERSION = re.compile(r"(?<![\w.])v?(\d+(?:\.\d+)+)")
+_NOT_OURS = re.compile(r"""https?://[^\s)>"']+|(?:\b(?:CC[ -]BY[a-z -]*|Creative Commons[^.\d]*|Apache(?:[ ,]+(?:license|version))*|[AL]?GPL|MPL|Python|Node(?:\.js)?"""
+                       r"""|MkDocs|Jekyll|(?:updated|on|as of):?(?= *20\d\d\.))|\.NET)[ ,-]*v?\d+(?:\.\d+)*\+?""", re.I)
 _COMMAND = re.compile(r"""\.add_parser\(\s*["']([a-z][\w-]*)["']""")
+
+
+def footer_version(footer: str):
+    """The first version in the footer that is not in a link, and not a licence's, a date or that of a tool it names."""
+    return _VERSION.search(_NOT_OURS.sub(" ", footer))
 
 
 def wiki_age(footer: str, version: str) -> str:
     """behind, patch (only the last number differs), ok, or "" when one of them names no version. The footer's first version
     speaks for the pages; later ones are for the parts that were renewed since."""
-    said, now_at = _VERSION.search(footer), _VERSION.search(version)
+    said, now_at = footer_version(footer), _VERSION.search(version)
     if not said or not now_at:
         return ""
     a, b = (tuple(map(int, m[1].split("."))) + (0, 0) for m in (said, now_at))
@@ -183,7 +190,7 @@ def audit(entry: dict, store, deep: bool = False) -> dict:
             version = m[1] if m else p.latest_release(repo.id) or ""
             footer = pages.get("_Footer", "")
             age = wiki_age(footer, version)
-            said = _VERSION.search(footer)
+            said = footer_version(footer)
             shown = readme_text + "\n".join(pages.values())
             tools = {x: _text(p, repo, x) for x in paths if x.endswith(".py") and not re.search(r"(^|/)(tests?|evals|dev|fixtures|directory|examples|docs|ai-docs)/", x)
                      and x.rsplit("/", 1)[-1] in shown}

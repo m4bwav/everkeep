@@ -59,6 +59,16 @@ class WikiRow(EnvCase):
         for said, now_at, want in (("0.9.0", "0.10.0", "behind"), ("v2.0", "2.0.0", "ok"), ("1.0.0", "v1.0.10", "patch"), ("0.38.0", "0.24.2", "ok"), ("", "1.0.0", ""), ("1.0.0", "nightly", "")):
             self.assertEqual(G.wiki_age(said, now_at), want, (said, now_at))
 
+    def test_a_version_of_something_else_is_not_the_wikis(self):
+        for noise in ("Creative Commons Attribution-ShareAlike 4.0 International License.", "CC BY-SA 4.0.", "CC-BY 4.0 ·", "Apache License, Version 2.0.", "Apache 2.0 licensed.",
+                      "![](https://host.example/plug/9.20.2/logo.png)", "Needs Python 3.10+.", "Built with MkDocs 1.6.1 for .NET 8.0.", "Updated 2026.12.31.", "GPL-3.0."):
+            with self.subTest(noise):
+                self.assertEqual(G.wiki_age(noise, "0.4.0"), "")
+                self.assertEqual(G.wiki_age(noise + " Describes plug 0.3.0.", "0.4.0"), "behind")
+        for ours in ("pythonwright 0.3.0", "plug 2026.1.2", "[plug](https://host.example/plug) v0.3.0"):
+            with self.subTest(ours):
+                self.assertTrue(G.footer_version(ours))
+
     def test_pages_from_a_real_git_wiki(self):
         bare = self.home / "w.wiki.git"
         src = self.home / "src"
