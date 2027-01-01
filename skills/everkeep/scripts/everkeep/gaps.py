@@ -34,6 +34,27 @@ def _text(provider, repo, path) -> str:
     return raw.decode("utf-8", "replace") if raw else ""
 
 
+_VERSION = re.compile(r"(?<![\w.])v?(\d+(?:\.\d+)+)")
+_COMMAND = re.compile(r"""\.add_parser\(\s*["']([a-z][\w-]*)["']""")
+
+
+def wiki_age(footer: str, version: str) -> str:
+    """behind, patch (only the last number differs), ok, or "" when one of them names no version. The footer's first version
+    speaks for the pages; later ones are for the parts that were renewed since."""
+    said, now_at = _VERSION.search(footer), _VERSION.search(version)
+    if not said or not now_at:
+        return ""
+    a, b = (tuple(map(int, m[1].split("."))) + (0, 0) for m in (said, now_at))
+    return "ok" if a[:3] >= b[:3] else "patch" if a[:2] == b[:2] else "behind"
+
+
+def unnamed_commands(tools: dict[str, str], pages: dict[str, str]) -> list[str]:
+    """`tool.py command` for each command of a Python command line that stands on no page."""
+    text = "\n".join(pages.values())
+    return [f"{path.rsplit('/', 1)[-1]} {c}" for path, code in sorted(tools.items()) for c in sorted(set(_COMMAND.findall(code)))
+            if not re.search(r"(?<![\w-])" + re.escape(c) + r"(?![\w-])", text)]
+
+
 def package_modernize_dir(cfg: dict) -> Path | None:
     for cand in (cfg.get("package_modernize"), os.environ.get("PACKAGE_MODERNIZE_HOME"),
                  Path.home() / ".claude" / "skills" / "package-modernize"):
@@ -145,9 +166,6 @@ def audit(entry: dict, store, deep: bool = False) -> dict:
                 deadlines.append(("nuget_key", ", ".join(tokens)))
             if any(re.search(r"npm (?:stage )?publish", wf_text[w]) for w in tokens):
                 deadlines.append(("npm_token", ", ".join(tokens)))
-        if public and caps.has("wiki"):
-            w = p.wiki_exists(repo.id)
-            row("wiki", "ok" if w else "gap" if w is False else "unknown", "", "wikiwright")
         gate = bool(GATE_FILES & pset) or ("package.json" in pset and "size-limit" in _text(p, repo, "package.json")) or any(
             re.search(r"budget", _text(p, repo, x), re.I) for x in paths if re.match(r"scripts/[^/]*(size|budget|tarball)[^/]*$", x))
         row("size-budget gate", "ok" if gate else "gap", "", "manual: thresholds with the maintainer")
@@ -156,6 +174,25 @@ def audit(entry: dict, store, deep: bool = False) -> dict:
     elif "plugin" in ecos:
         gate = bool(GATE_FILES & pset)
         row("size-budget gate", "ok" if gate else "gap", "", "manual")
+    if public and caps.has("wiki") and (packages or "plugin" in ecos or ".claude-plugin/marketplace.json" in pset):
+        pages = p.wiki_pages(repo.id)
+        if not pages:
+            row("wiki", "unknown" if pages is None else "gap", "" if pages is None else "no pages", "wikiwright")
+        else:
+            m = re.search(r'"version"\s*:\s*"([^"]+)"', _text(p, repo, ".claude-plugin/plugin.json")) if ".claude-plugin/plugin.json" in pset else None
+            version = m[1] if m else p.latest_release(repo.id) or ""
+            footer = pages.get("_Footer", "")
+            age = wiki_age(footer, version)
+            said = _VERSION.search(footer)
+            shown = readme_text + "\n".join(pages.values())
+            tools = {x: _text(p, repo, x) for x in paths if x.endswith(".py") and not re.search(r"(^|/)(tests?|evals|dev|fixtures|directory|examples|docs|ai-docs)/", x)
+                     and x.rsplit("/", 1)[-1] in shown}
+            lost = unnamed_commands(tools, pages)
+            detail = [f"describes {said[1]}, current is {version}" if age in ("behind", "patch") else
+                      "" if age else "no version in the footer" if version else "no release to compare with"]
+            if lost:
+                detail.append("no page names " + ", ".join(lost[:8]) + (f" and {len(lost) - 8} more" if len(lost) > 8 else ""))
+            row("wiki", "gap" if lost or age == "behind" else "ok" if age or not version else "unknown", "; ".join(filter(None, detail)), "wikiwright")
     agents = "AGENTS.md" in pset
     claude = _text(p, repo, "CLAUDE.md").lstrip().splitlines()[:1] if "CLAUDE.md" in pset else None
     ok = agents and (claude is None or claude == ["@AGENTS.md"])
