@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20270101-1 · 2027-01-01 · The wiki row sees a wiki that is behind, for plugins too (0.11.0)
+- because: of 86 wikis of one account, 26 had a footer behind the current version by a minor or major number (0.2.0 against 0.68.4 in one), and 8 left out commands of their own tool, 52 in all. The table asked only whether a wiki exists, and only for packages
+- files: scripts/everkeep/gaps.py (wiki_age, unnamed_commands, audit), providers/base.py, github.py, fake.py (wiki_pages, latest_release), references/gaps.md, README.md, tests/test_wiki.py (new)
+- The version comes from the plugin manifest, else from the newest release. 18 more wikis were a patch behind; that is said and is no gap. Four of the eight wikis with a missing command had a footer that kept up or named no version. Costs one shallow clone of the wiki, without large pictures (under a second), and about three file reads per repository. The version of a licence, of a tool the footer names, in a link or in a date is not taken for the wiki's: of 54 footers of other people's wikis, the only two with a number held `4.0 International` and a game version inside a picture link.
+
 ### C-20261230-1 · 2026-12-30 · `issues`: the open issues that wait for the maintainer's answer (0.10.0)
 - because: R-20261230-1; R-20261204-1 and R-20261204-4 had put this off until other people open issues, and since 2026-12-06 they do
 - files: scripts/everkeep/issues.py (new), providers/base.py, github.py, fake.py (issues), cli.py, runs.py, report.py, state.py (default duties), references/issues.md (new), SKILL.md (Step 3, description), README.md, evals/evals.json (trigger-5), tests/test_issues.py (new), tests/test_seam.py

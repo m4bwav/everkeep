@@ -288,6 +288,14 @@ class Provider:
     def wiki_exists(self, repo: RepoId) -> bool | None:
         raise NotImplementedError
 
+    def wiki_pages(self, repo: RepoId) -> dict[str, str] | None:
+        """Page name without .md -> text; {} when there is no wiki, None when the host did not say."""
+        raise NotImplementedError
+
+    def latest_release(self, repo: RepoId) -> str | None:
+        """Tag of the newest release, without drafts and pre-releases."""
+        raise NotImplementedError
+
     def check_attempts(self, repo: RepoId, sha: str) -> list[Check]:
         """Every attempt of every check on a commit, re-runs included (used to spot a flaky check)."""
         raise Unsupported(f"{self.name}: check attempts")

@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import tempfile
 import time
 
 from ..util import EverkeepError, now, run, shell_line, which
@@ -425,6 +426,26 @@ class GitHubProvider(Provider):
         if "not found" in (p.stderr or "").lower():
             return False
         return None
+
+    def wiki_pages(self, repo):
+        there = self.wiki_exists(repo)
+        if not there:
+            return None if there is None else {}
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            try:  # the text only: pictures over 100 KB stay on the host, and nothing is checked out
+                p = run(["git", "clone", "-q", "--depth", "1", "--filter=blob:limit=100k", "--no-checkout",
+                         f"https://{self.host or 'github.com'}/{repo.path}.wiki.git", td], timeout=60)
+                names = run(["git", "-C", td, "-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "HEAD"], timeout=30)
+                if p.returncode or names.returncode:
+                    return None
+                return {n.rsplit("/", 1)[-1][:-3]: run(["git", "-C", td, "show", "HEAD:" + n], timeout=30).stdout
+                        for n in names.stdout.splitlines() if n.endswith(".md")}
+            except EverkeepError:
+                return None
+
+    def latest_release(self, repo):
+        tag = self._try(lambda: self.api(f"repos/{repo.path}/releases/latest", jq=".tag_name"))
+        return str(tag).strip() or None if tag else None
 
     def run_logs(self, repo, check_url):
         m = re.search(r"/actions/runs/(\d+)(?:/job/(\d+))?", check_url or "")

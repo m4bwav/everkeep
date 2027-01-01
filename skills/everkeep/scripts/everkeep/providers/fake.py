@@ -152,7 +152,14 @@ class FakeProvider(Provider):
         return f"https://example.invalid/{repo.path}.git"
 
     def wiki_exists(self, repo):
-        return self._r(repo).get("wiki")
+        return bool(self._r(repo)["wiki"]) if "wiki" in self._r(repo) else None
+
+    def wiki_pages(self, repo):
+        w = self._r(repo).get("wiki")
+        return w if isinstance(w, dict) else {"Home": ""} if w else None if w is None else {}
+
+    def latest_release(self, repo):
+        return self._r(repo).get("latest_release")
 
     def run_logs(self, repo, check_url):
         return self.data.get("logs", {}).get(check_url, "")
