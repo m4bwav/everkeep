@@ -10,6 +10,7 @@ import json
 import re
 import tempfile
 import time
+import urllib.parse
 
 from ..util import EverkeepError, now, run, shell_line, which
 from .base import (Action, Alert, AuthMissing, AuthorHistory, Capabilities, Check, ChecksState, FileChange, Provider,
@@ -463,9 +464,15 @@ class GitHubProvider(Provider):
         r = repo.path
         prs = self._try(lambda: self.api(f"repos/{r}/pulls?state=closed&per_page=50",
                                          jq='.[] | select(.merged_at != null) | [.created_at, .merged_at] | tojson'), []) or []
-        runs = self._try(lambda: self.api(f"repos/{r}/actions/runs?per_page=100", jq=".workflow_runs[] | {workflow: .name, "
-                                          "sha: .head_sha, branch: .head_branch, conclusion, created: .created_at, "
-                                          "attempt: .run_attempt} | tojson"), []) or []
+        ask = (".workflow_runs[] | {workflow: .name, sha: .head_sha, branch: .head_branch, conclusion, created: .created_at, "
+               "attempt: .run_attempt, event, path} | tojson")
+        runs = self._try(lambda: self.api(f"repos/{r}/actions/runs?per_page=100", jq=ask), []) or []
+        extra = {}
+        if runs:  # the newest 100 of all branches can be a day's work and leave the default branch out
+            own = self._try(lambda: self.api(f"repos/{r}/actions/runs?branch={urllib.parse.quote(branch, safe='')}&per_page=100", jq=ask))
+            live = self._try(lambda: self.api(f"repos/{r}/actions/workflows?per_page=100", paginate=True,
+                                              jq='.workflows[] | select(.state == "active") | .path | tojson'))
+            extra = {k: v for k, v in (("branch_runs", own), ("workflows", live)) if v is not None}
         rels = self._try(lambda: self.api(f"repos/{r}/releases?per_page=30",
                                           jq='.[] | select(.draft | not) | [.tag_name, .published_at] | tojson'), []) or []
         ahead = None
@@ -480,7 +487,7 @@ class GitHubProvider(Provider):
             branches.append((n, str(t).strip() if t else None))
         return {"default_branch": branch, "merged_prs": prs, "runs": runs, "releases": rels,
                 "unreleased_commits": int(ahead) if ahead is not None else None, "branches": branches,
-                "open_pr_heads": heads}
+                "open_pr_heads": heads, **extra}
 
     def issues(self, repo):
         me, since = self.whoami(), (now() - dt.timedelta(days=90)).date().isoformat()

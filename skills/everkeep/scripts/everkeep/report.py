@@ -94,7 +94,7 @@ def build(run: dict, store, reviewer: str | None = None) -> str:
             if g.get("delivery"):
                 deliv_lines.append(f"- {facts['repo']}: {delivery_line(g['delivery'])}")
                 if g["delivery"].get("red_since"):
-                    red.append(f"- {facts['repo']}: main red since {g['delivery']['red_since']}")
+                    red.append(f"- {facts['repo']}: main red since {g['delivery']['red_since']} ({', '.join(g['delivery'].get('red_workflows', [])[:3])})")
             for dl in g.get("deadlines", []):
                 deadlines.setdefault((dl["date"], dl["what"]), []).append(f"{facts['repo']} ({dl['where']})")
         k = d.get("kb")

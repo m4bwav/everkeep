@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20270101-2 · 2027-01-01 · A branch is called red only when it is, and how long red lasted (0.12.0)
+- because: R-20270101-1
+- files: scripts/everkeep/delivery.py (_branch_runs, red_spans, compute, line), providers/github.py and base.py (delivery: event, path, branch_runs, workflows), report.py (the digest names the workflows), references/gaps.md (Delivery numbers), tests/test_delivery.py
+- "default branch red since" was wrong for 42 of the 111 public repositories it named. Each update job of Dependabot has a name of its own, so one that failed never turned green again; pull requests from forks with a branch of the same name, and issue jobs, counted too. Eleven red branches had been missed, because the newest 100 runs of all branches held none of theirs. Workflows that name each run are now told apart by their file. Two more reads per repository that has runs.
+- New: how often the branch was red before, and how long until it was green again (median, longest, which workflow), over the runs that were read (at most 100 of the branch). Two workflow files with one name are two workflows (19 of 438 public repositories have such a pair), a workflow that was switched off is not red, and a red of two minutes is not "0 min". Left out: a count of patch releases that repair the one before. Release notes do not say which fault is new, so a word rule would count any fix.
+
 ### C-20270101-1 · 2027-01-01 · The wiki row sees a wiki that is behind, for plugins too (0.11.0)
 - because: of 86 wikis of one account, 26 had a footer behind the current version by a minor or major number (0.2.0 against 0.68.4 in one), and 8 left out commands of their own tool, 52 in all. The table asked only whether a wiki exists, and only for packages
 - files: scripts/everkeep/gaps.py (wiki_age, unnamed_commands, audit), providers/base.py, github.py, fake.py (wiki_pages, latest_release), references/gaps.md, README.md, tests/test_wiki.py (new)
