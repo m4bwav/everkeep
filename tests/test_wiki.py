@@ -42,7 +42,7 @@ class WikiRow(EnvCase):
     def test_a_command_on_no_page_is_a_gap_whatever_the_footer_says(self):
         for path, found in (("skills/plug/scripts/tool.py", True), ("tests/tool.py", False), ("scripts/other.py", False)):
             with self.subTest(path):
-                row = self.wiki({"Home": "`tool.py scan` and a dry run", "_Footer": "plug 0.4.2"}, files={path: CLI})
+                row = self.wiki({"Home": "`tool.py scan` and a dry run or dry-runs", "_Footer": "plug 0.4.2"}, files={path: CLI})
                 self.assertEqual(row, [("gap", "no page names tool.py dry-run") if found else ("ok", "")])
         self.assertEqual(self.wiki({"Commands": "scan, dry-run", "_Footer": "plug 0.4.2"}, files={"tool.py": CLI}), [("ok", "")])
         many = "".join(f'x.add_parser("c{i}")\n' for i in range(11))
@@ -74,6 +74,9 @@ class WikiRow(EnvCase):
         repo = S.repo_id("owner/w", {})
         with mock.patch.object(github, "run", here):
             self.assertEqual(github.GitHubProvider().wiki_pages(repo), {"_Footer": "plug 0.1.0", "Überblick": "Grüße"})
+            no_clone = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 128, "", "fatal") if "clone" in cmd else here(cmd, **kw)
+            with mock.patch.object(github, "run", no_clone):   # not the same as a wiki without pages
+                self.assertIsNone(github.GitHubProvider().wiki_pages(repo))
             bare = self.home / "gone.wiki.git"
             self.assertFalse(github.GitHubProvider().wiki_pages(repo))
 
