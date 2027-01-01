@@ -470,7 +470,7 @@ class GitHubProvider(Provider):
         extra = {}
         if runs:  # the newest 100 of all branches can be a day's work and leave the default branch out
             own = self._try(lambda: self.api(f"repos/{r}/actions/runs?branch={urllib.parse.quote(branch, safe='')}&per_page=100", jq=ask))
-            live = self._try(lambda: self.api(f"repos/{r}/actions/workflows?per_page=100",
+            live = self._try(lambda: self.api(f"repos/{r}/actions/workflows?per_page=100", paginate=True,
                                               jq='.workflows[] | select(.state == "active") | .path | tojson'))
             extra = {k: v for k, v in (("branch_runs", own), ("workflows", live)) if v is not None}
         rels = self._try(lambda: self.api(f"repos/{r}/releases?per_page=30",

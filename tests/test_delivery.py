@@ -60,7 +60,8 @@ class Delivery(unittest.TestCase):
         gone = {**bad, "path": ".github/workflows/old.yml", "event": "push"}
         self.assertIsNone(red([gone], workflows=[".github/workflows/ci.yml"]))
         self.assertEqual(red([gone], workflows=[".github/workflows/old.yml"]), "2026-11-10")
-        self.assertEqual(red([gone], workflows=[]), "2026-11-10")
+        self.assertIsNone(red([gone], workflows=[]))  # every workflow is switched off
+        self.assertEqual(red([gone]), "2026-11-10")   # the list could not be read
         self.assertEqual(red([], branch_runs=[bad]), "2026-11-10")
         self.assertIsNone(red([bad], branch_runs=[]))
 
@@ -90,6 +91,19 @@ class Delivery(unittest.TestCase):
         self.assertIn("red 2 times before, since 2026-11-01: green again after 1.6 d (median), 3.0 d at longest (from 2026-11-05, ci)", D.line(d))
         self.assertIn("red once before, from 2026-11-02, for 4.0 h (ci, lint)", D.line(D.compute({"default_branch": "main", "runs": runs[:5]}, TODAY)))
         self.assertNotIn("red_before", D.compute({"default_branch": "main", "runs": runs[:1] + runs[-1:]}, TODAY))
+
+    def test_two_files_with_one_name_are_two_workflows(self):
+        def of(file, *rest):
+            return {**run("CI", *rest), "path": f".github/workflows/{file}", "event": "push"}
+        runs = [of("linux.yml", "a", "failure", "2026-11-09T00:00:00Z"), of("docs.yml", "a", "success", "2026-11-09T00:10:00Z")]
+        d = D.compute({"default_branch": "main", "runs": runs, "workflows": [r["path"] for r in runs]}, TODAY)
+        self.assertEqual((d["red_since"], d["red_workflows"], d["flaky"]), ("2026-11-09", ["linux.yml"], []))
+
+    def test_short_reds_and_runs_without_a_name(self):
+        runs = [run("ci", "a", "failure", "2026-11-09T00:00:00Z"), run("ci", "b", "success", "2026-11-09T00:02:00Z")]
+        self.assertIn("for 2 min (ci)", D.line(D.compute({"default_branch": "main", "runs": runs}, TODAY)))
+        d = D.compute({"default_branch": "main", "runs": [runs[0], run(None, "a", "failure", "2026-11-09T00:00:00Z")]}, TODAY)
+        self.assertEqual(d["red_workflows"], ["ci", "unnamed workflow"])
 
     def test_green_and_empty(self):
         d = D.compute({"default_branch": "main", "runs": [run("ci", "a", "success", "2026-11-12T00:00:00Z"),

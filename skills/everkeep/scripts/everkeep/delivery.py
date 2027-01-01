@@ -25,21 +25,29 @@ def _minor(tag: str):
     return m.groups() if m else None
 
 
+def _by_file(runs: list[dict]) -> list[dict]:
+    """The runs with one label per workflow file. The file decides what belongs together: a workflow may name each run
+    ("Release 2026.11.28"), and two files may share a name. In both cases the file's name is the label."""
+    files = [(r.get("path") or "").split("@")[0] for r in runs]
+    names, homes = {}, {}
+    for f, r in zip(files, runs):
+        names.setdefault(f, set()).add(r.get("workflow"))
+        homes.setdefault(r.get("workflow"), set()).add(f)
+    return [{**r, "workflow": f.rsplit("/", 1)[-1] if f and (len(names[f]) > 1 or len(homes[r.get("workflow")]) > 1)
+             else r.get("workflow") or "unnamed workflow"} for f, r in zip(files, runs)]
+
+
 def _branch_runs(raw: dict) -> list[dict]:
     """Runs that tell whether the default branch is red, oldest first: passed or failed (a cancelled run settles nothing),
     not by a visitor, not Dependabot's own update jobs (each has a name of its own, so a failed one never turns green),
     and not of a workflow that was removed or switched off."""
     live = raw.get("workflows")
-    runs = sorted((r for r in raw.get("branch_runs", raw.get("runs", []))
-                   if r.get("branch") == raw.get("default_branch") and r.get("conclusion") in (*RED, "success")
-                   and not (r.get("event") or "").startswith(VISITOR)
-                   and not (r.get("path") or "").startswith("dynamic/dependabot/")
-                   and (not live or not r.get("path") or r["path"].split("@")[0] in live)), key=lambda r: r["created"])
-    # A workflow may name each run ("Release 2026.11.28"): its file says what belongs together, and names it then.
-    files, names = [(r.get("path") or "").split("@")[0] for r in runs], {}
-    for f, r in zip(files, runs):
-        names.setdefault(f, set()).add(r["workflow"])
-    return [{**r, "workflow": f.rsplit("/", 1)[-1] if f and len(names[f]) > 1 else r["workflow"]} for f, r in zip(files, runs)]
+    return _by_file(sorted((r for r in raw.get("branch_runs", raw.get("runs", []))
+                            if r.get("branch") == raw.get("default_branch") and r.get("conclusion") in (*RED, "success")
+                            and not (r.get("event") or "").startswith(VISITOR)
+                            and not (r.get("path") or "").startswith("dynamic/dependabot/")
+                            and (live is None or not r.get("path") or r["path"].split("@")[0] in live)),
+                           key=lambda r: r["created"]))
 
 
 def red_spans(runs: list[dict]) -> list[tuple]:
@@ -81,17 +89,17 @@ def compute(raw: dict, today, stale_days: int = 90, fix_days: int = 3) -> dict:
     over = [(_days(parse_time(a), parse_time(b)) * 24, a, sorted(w)) for a, b, w in red_spans(main) if b]
     if over:
         out["red_before"] = {"times": len(over), "since": day(parse_time(main[0]["created"])),
-                             "median_hours": round(median(x[0] for x in over), 1), "longest_hours": round(max(over)[0], 1),
+                             "median_hours": round(median(x[0] for x in over), 2), "longest_hours": round(max(over)[0], 2),
                              "longest_from": day(parse_time(max(over)[1])), "longest_workflows": max(over)[2]}
-    runs = raw.get("runs", [])
-    # Flaky: a check that failed and then passed on the same commit (a re-run attempt that passed, or two runs).
+    # Flaky: a check that failed and then passed on the same commit (a re-run attempt that passed, or two runs). Two files
+    # with one name are two checks.
     seen: dict = {}
-    for r in runs:
-        seen.setdefault((r["workflow"], r["sha"]), set()).add("pass" if r.get("conclusion") == "success" else
-                                                              "fail" if r.get("conclusion") == "failure" else "")
+    for r in raw.get("runs", []):
+        got = seen.setdefault((r.get("workflow") or "unnamed workflow", (r.get("path") or "").split("@")[0], r["sha"]), set())
+        got.add({"success": "pass", "failure": "fail"}.get(r.get("conclusion"), ""))
         if r.get("attempt", 1) > 1 and r.get("conclusion") == "success":
-            seen[(r["workflow"], r["sha"])].add("fail")
-    out["flaky"] = sorted({wf for (wf, _), s in seen.items() if {"pass", "fail"} <= s})
+            got.add("fail")
+    out["flaky"] = sorted({wf for (wf, _, _), s in seen.items() if {"pass", "fail"} <= s})
     rel = sorted((parse_time(t), tag) for tag, t in raw.get("releases", []) if t)
     if rel:
         out["release_age_days"] = int(_days(rel[-1][0], today))
