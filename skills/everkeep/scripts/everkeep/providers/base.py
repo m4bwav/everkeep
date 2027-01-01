@@ -305,7 +305,8 @@ class Provider:
 
     def delivery(self, repo: RepoId, branch: str) -> dict:
         """Raw delivery facts for delivery.compute: merged_prs [(created, merged)], runs [{workflow, sha, branch,
-        conclusion, created, attempt}], releases [(tag, published)], unreleased_commits, branches [(name, date)],
+        conclusion, created, attempt, event, path}], branch_runs (the same for the default branch alone) and workflows
+        (the paths of those that are switched on), both optional, releases [(tag, published)], unreleased_commits, branches [(name, date)],
         open_pr_heads, default_branch. Read only."""
         raise Unsupported(f"{self.name}: delivery numbers not supported yet")
 

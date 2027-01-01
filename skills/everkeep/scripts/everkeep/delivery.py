@@ -10,6 +10,9 @@ from statistics import median
 
 from .util import day, parse_time
 
+RED = ("failure", "timed_out", "startup_failure")
+# Runs that a pull request, an issue or a comment started say nothing about the default branch, even when a fork's branch has its name.
+VISITOR = ("pull_request", "issue", "discussion")
 BOT_PREFIXES = ("dependabot/", "renovate/", "snyk-", "pre-commit-ci")
 
 
@@ -22,26 +25,65 @@ def _minor(tag: str):
     return m.groups() if m else None
 
 
+def _branch_runs(raw: dict) -> list[dict]:
+    """Runs that tell whether the default branch is red, oldest first: passed or failed (a cancelled run settles nothing),
+    not by a visitor, not Dependabot's own update jobs (each has a name of its own, so a failed one never turns green),
+    and not of a workflow that was removed or switched off."""
+    live = raw.get("workflows")
+    runs = sorted((r for r in raw.get("branch_runs", raw.get("runs", []))
+                   if r.get("branch") == raw.get("default_branch") and r.get("conclusion") in (*RED, "success")
+                   and not (r.get("event") or "").startswith(VISITOR)
+                   and not (r.get("path") or "").startswith("dynamic/dependabot/")
+                   and (not live or not r.get("path") or r["path"].split("@")[0] in live)), key=lambda r: r["created"])
+    # A workflow may name each run ("Release 2026.11.28"): its file says what belongs together, and names it then.
+    files, names = [(r.get("path") or "").split("@")[0] for r in runs], {}
+    for f, r in zip(files, runs):
+        names.setdefault(f, set()).add(r["workflow"])
+    return [{**r, "workflow": f.rsplit("/", 1)[-1] if f and len(names[f]) > 1 else r["workflow"]} for f, r in zip(files, runs)]
+
+
+def red_spans(runs: list[dict]) -> list[tuple]:
+    """(start, end or None, workflows) for each time the branch was red: from a workflow's first failure to its next
+    pass, times of several workflows that overlap taken as one. None: still red."""
+    first, spans = {}, []
+    for r in runs:
+        if r["conclusion"] in RED:
+            first.setdefault(r["workflow"], r["created"])
+        elif r["workflow"] in first:
+            spans.append((first.pop(r["workflow"]), r["created"], r["workflow"]))
+    spans += [(t, None, wf) for wf, t in first.items()]
+    out: list = []
+    for a, b, wf in sorted(spans, key=lambda s: s[0]):
+        if out and (out[-1][1] is None or a <= out[-1][1]):
+            end = out[-1][1]
+            out[-1] = (out[-1][0], None if b is None or end is None else max(b, end), out[-1][2] | {wf})
+        else:
+            out.append((a, b, {wf}))
+    return out
+
+
 def compute(raw: dict, today, stale_days: int = 90, fix_days: int = 3) -> dict:
     out: dict = {}
     lead = [_days(parse_time(c), parse_time(m)) for c, m in raw.get("merged_prs", []) if c and m]
     out["pr_median_hours"] = round(median(lead) * 24, 2) if lead else None
     out["pr_count"] = len(lead)
-    # Runs newest first. The default branch is red while its newest completed run of any workflow failed;
-    # red since = the oldest failure in that workflow's current unbroken failing streak.
-    runs = sorted(raw.get("runs", []), key=lambda r: r["created"], reverse=True)
-    main = [r for r in runs if r.get("branch") == raw.get("default_branch") and r.get("conclusion")]
-    red = {}
-    for wf in dict.fromkeys(r["workflow"] for r in main):
-        streak = []
-        for r in (x for x in main if x["workflow"] == wf):
-            if r["conclusion"] not in ("failure", "timed_out", "startup_failure"):
-                break
-            streak.append(r["created"])
-        if streak:
-            red[wf] = streak[-1]
-    out["red_since"] = day(parse_time(min(red.values()))) if red else None
-    out["red_workflows"] = sorted(red)
+    main = _branch_runs(raw)
+    # Red now: the newest settled run of a workflow failed; since = the first failure of its unbroken streak.
+    streaks = {}
+    for r in main:
+        if r["conclusion"] in RED:
+            streaks.setdefault(r["workflow"], r["created"])
+        else:
+            streaks.pop(r["workflow"], None)
+    out["red_since"] = day(parse_time(min(streaks.values()))) if streaks else None
+    out["red_workflows"] = sorted(streaks)
+    # And how long it took to get green again, in the runs that were read.
+    over = [(_days(parse_time(a), parse_time(b)) * 24, a, sorted(w)) for a, b, w in red_spans(main) if b]
+    if over:
+        out["red_before"] = {"times": len(over), "since": day(parse_time(main[0]["created"])),
+                             "median_hours": round(median(x[0] for x in over), 1), "longest_hours": round(max(over)[0], 1),
+                             "longest_from": day(parse_time(max(over)[1])), "longest_workflows": max(over)[2]}
+    runs = raw.get("runs", [])
     # Flaky: a check that failed and then passed on the same commit (a re-run attempt that passed, or two runs).
     seen: dict = {}
     for r in runs:
@@ -66,12 +108,14 @@ def compute(raw: dict, today, stale_days: int = 90, fix_days: int = 3) -> dict:
     return out
 
 
+def _took(hours: float) -> str:
+    return f"{round(hours / 24, 1)} d" if hours >= 24 else f"{hours} h" if hours >= 1 else f"{round(hours * 60)} min"
+
+
 def line(d: dict) -> str:
     parts = []
     if d.get("pr_median_hours") is not None:
-        m = d["pr_median_hours"]
-        took = f"{round(m / 24, 1)} d" if m >= 24 else f"{m} h" if m >= 1 else f"{round(m * 60)} min"
-        parts.append(f"PR open to merge median {took} ({d['pr_count']} PRs)")
+        parts.append(f"PR open to merge median {_took(d['pr_median_hours'])} ({d['pr_count']} PRs)")
     if d.get("last_release"):
         parts.append(f"last release {d['last_release']} {d['release_age_days']} d ago"
                      + (f", {d['unreleased_commits']} commits since" if d.get("unreleased_commits") is not None else ""))
@@ -79,6 +123,12 @@ def line(d: dict) -> str:
         parts.append(f"releases followed by a patch release within days: {d['fix_release_share']}")
     if d.get("red_since"):
         parts.append(f"default branch red since {d['red_since']} ({', '.join(d['red_workflows'][:3])})")
+    b = d.get("red_before")
+    if b and b["times"] > 1:
+        parts.append(f"red {b['times']} times before, since {b['since']}: green again after {_took(b['median_hours'])} (median), "
+                     f"{_took(b['longest_hours'])} at longest (from {b['longest_from']}, {', '.join(b['longest_workflows'][:3])})")
+    elif b:
+        parts.append(f"red once before, from {b['longest_from']}, for {_took(b['longest_hours'])} ({', '.join(b['longest_workflows'][:3])})")
     if d.get("flaky"):
         parts.append("flaky: " + ", ".join(d["flaky"][:4]))
     return "; ".join(parts) or "no merged PRs, releases or runs seen"
