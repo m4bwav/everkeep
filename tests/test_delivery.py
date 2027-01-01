@@ -2,9 +2,12 @@
 computed from invented raw facts."""
 
 import unittest
+from unittest import mock
 
 from everkeep import delivery as D
-from everkeep.util import parse_time
+from everkeep.providers.base import RepoId
+from everkeep.providers.github import GitHubProvider
+from everkeep.util import EverkeepError, parse_time
 
 TODAY = parse_time("2026-11-13T00:00:00Z")
 
@@ -94,6 +97,30 @@ class Delivery(unittest.TestCase):
         self.assertIsNone(d["red_since"])
         self.assertEqual(d["flaky"], [])
         self.assertEqual(D.line(D.compute({}, TODAY)), "no merged PRs, releases or runs seen")
+
+    def test_github_asks_for_the_default_branch_by_itself(self):
+        asked, row = [], {**run("ci", "a", "failure", "2026-11-09T00:00:00Z", "rel/1"), "event": "push", "path": ".github/workflows/ci.yml"}
+
+        def api(path, jq=None, **_):
+            asked.append(path)
+            if "/actions/runs?branch=" in path:
+                self.assertIn("event, path}", jq)
+                return [row]
+            return [{**row, "branch": "topic"}] if "/actions/runs" in path else [".github/workflows/ci.yml"] if "/workflows" in path else []
+        g = GitHubProvider()
+        with mock.patch.object(g, "api", api):
+            raw = g.delivery(RepoId("github", "owner/x"), "rel/1")
+        self.assertIn("repos/owner/x/actions/runs?branch=rel%2F1&per_page=100", asked)
+        self.assertEqual(D.compute(raw, TODAY)["red_since"], "2026-11-09")
+
+        def refused(path, jq=None, **_):  # the two extra reads fail: the runs of all branches still answer
+            if "branch=" in path or "/workflows" in path:
+                raise EverkeepError("no")
+            return [row] if "/actions/runs" in path else []
+        with mock.patch.object(g, "api", refused):
+            self.assertEqual(D.compute(g.delivery(RepoId("github", "owner/x"), "rel/1"), TODAY)["red_since"], "2026-11-09")
+        with mock.patch.object(g, "api", lambda path, **_: []):
+            self.assertEqual(g.delivery(RepoId("github", "owner/x"), "main")["runs"], [])
 
 
 if __name__ == "__main__":
